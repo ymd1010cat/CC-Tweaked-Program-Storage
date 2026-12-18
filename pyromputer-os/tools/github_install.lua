@@ -2,8 +2,8 @@
 --
 -- Run inside CraftOS (HTTP API must be enabled):
 --
---   wget run https://raw.githubusercontent.com/ymd1010cat/CC-Tweaked-Program-Storage/main/pyromputer-os/tools/github_install.lua base
---   wget run https://raw.githubusercontent.com/ymd1010cat/CC-Tweaked-Program-Storage/main/pyromputer-os/tools/github_install.lua modules /disk
+--   wget run https://gh-proxy.org/https://raw.githubusercontent.com/ymd1010cat/CC-Tweaked-Program-Storage/main/pyromputer-os/tools/github_install.lua base
+--   wget run https://gh-proxy.org/https://raw.githubusercontent.com/ymd1010cat/CC-Tweaked-Program-Storage/main/pyromputer-os/tools/github_install.lua modules /disk
 --
 -- Optional target directory:
 --   base    default "/"      (computer disk; use /disk from a rescue computer)
@@ -13,7 +13,7 @@
 -- The file lists mirror the release part1/part2 archives; server-only files
 -- (pkgserver.lua, netd.lua) are deliberately not installed on clients.
 
-local REPO = "https://raw.githubusercontent.com/ymd1010cat/CC-Tweaked-Program-Storage/main/pyromputer-os"
+local REPO = "https://gh-proxy.org/https://raw.githubusercontent.com/ymd1010cat/CC-Tweaked-Program-Storage/main/pyromputer-os"
 
 local BASE_FILES = {
     ".settings",
