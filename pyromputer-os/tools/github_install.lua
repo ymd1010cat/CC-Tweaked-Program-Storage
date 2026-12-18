@@ -131,6 +131,21 @@ local function install_modules(target)
     target = trim_slash(target or "/disk")
     print("Installing system modules from GitHub into " .. target)
     ensure_dir(target)
+    -- part1 and part2 cannot share the computer's 1 MB disk: together they are
+    -- about 1.46 MB. Refuse up front instead of dying halfway with CC quota.
+    if fs.exists(join(target, "startup.lua")) or fs.exists(join(target, "usr/psh.lua")) then
+        print("ERROR: " .. target .. " already contains the computer base (startup.lua/usr/psh.lua).")
+        print("Install modules to a separate medium, for example: modules /disk2")
+        print("(or swap in a blank medium and use: modules /disk).")
+        return false
+    end
+    if type(fs.getFreeSpace) == "function" then
+        local ok_free, free = pcall(fs.getFreeSpace, target)
+        if ok_free and type(free) == "number" and free < 650000 then
+            print(string.format("ERROR: %s has only %d free bytes; modules need about 650000.", target, free))
+            return false
+        end
+    end
     local ok_marker, mark_err = write_file(join(target, ".pkgsys"), "")
     if not ok_marker then
         print("FAILED marker .pkgsys: " .. tostring(mark_err))
