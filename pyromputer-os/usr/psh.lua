@@ -2738,6 +2738,14 @@ end
 -- previous word by ";" or a newline ("if test -f x; then", "while true; do").
 
 -- Safety net: a loop that never ends must not lock up the computer.
+--
+-- The parser and evaluator helpers live in a local block: they are only used
+-- here, and releasing their locals keeps the main chunk well under Lua's
+-- 200-local ceiling (CC:Tweaked's runtime counts enclosing locals too, which
+-- previously made a nested helper fail with "more than 200 local variables"
+-- on the production machine).
+local run_control
+do
 local MAX_LOOP_ITERATIONS = 100000
 
 local RESERVED_WORDS = {
@@ -3443,7 +3451,7 @@ call_function = function(node, args, stage)
 end
 
 -- Run a token stream through the control flow layer. Returns the status.
-local function run_control(tokens)
+run_control = function(tokens)
     local P = new_parser(tokens)
     local block, err = parse_block(P)
     if not block then
@@ -3454,6 +3462,7 @@ local function run_control(tokens)
     end
     return eval_block(block)
 end
+end -- parser / evaluator local scope
 
 -- ============================================================
 -- Command substitution: "$(CMD)" and "`CMD`"
@@ -9002,7 +9011,10 @@ else
     -- standing at the computer and not only to "pkg store". pcall keeps a
     -- broken store from stopping the shell; the statement binds no local on
     -- purpose (the main chunk is at Lua's 200-local ceiling).
-    pcall(require("pkg").report_login)
+    -- Protect the require itself too: evaluating require("pkg").report_login
+    -- outside the function would throw when the system-module medium (part2)
+    -- is absent. A base-only machine must still reach its prompt cleanly.
+    pcall(function() require("pkg").report_login() end)
     -- From here on this is a session, so the "the shell may not be left" rule
     -- applies to it. It is set here and nowhere else: the "-c" and script entries
     -- above returned before reaching this point, so a one-shot run is never

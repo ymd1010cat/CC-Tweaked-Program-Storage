@@ -65,6 +65,15 @@ COMPUTER_LIMIT = 1000000
 # A CraftOS floppy. tools/fontdisk.py refuses a part over it by itself.
 FLOPPY = 1228800
 
+# Host/server-side files at the project root that are NOT part of the client
+# computer image. pkgserver.lua and netd.lua ship only in
+# pyromputer-os-pkgserver.zip; deploy.py's manifest is host bookkeeping.
+CLIENT_EXCLUDE_ROOT = frozenset({
+    "pkgserver.lua",
+    "netd.lua",
+    "deploy-manifest.json",
+})
+
 # The same expression tools/twopart.py's neighbours use: a require() call whose
 # argument is one literal module name. Dynamic requires are not resolvable
 # statically and are not treated as names.
@@ -144,7 +153,7 @@ def add_file(zf, src, arcname):
     zf.writestr(arcname, data)
 
 
-def add_tree(zf, src_root, arc_prefix=""):
+def add_tree(zf, src_root, arc_prefix="", exclude_root=()):
     if not os.path.isdir(src_root):
         fail("missing directory: %s" % src_root)
     total = 0
@@ -153,16 +162,21 @@ def add_tree(zf, src_root, arc_prefix=""):
         for name in sorted(filenames):
             full = os.path.join(dirpath, name)
             rel = os.path.relpath(full, src_root).replace(os.sep, "/")
+            if not arc_prefix and rel in exclude_root:
+                continue
             add_file(zf, full, arc_prefix + rel)
             total += 1
     return total
 
 
-def tree_measure(root):
+def tree_measure(root, exclude_root=()):
     """(bytes, files) of a tree: the sum of the file contents."""
     size, count = 0, 0
     for base, _dirs, files in os.walk(root):
         for name in files:
+            rel = os.path.relpath(os.path.join(base, name), root).replace(os.sep, "/")
+            if rel in exclude_root:
+                continue
             size += os.path.getsize(os.path.join(base, name))
             count += 1
     return size, count
@@ -226,12 +240,12 @@ def build_part1(twopart_dir, zip_path):
     tree = os.path.join(twopart_dir, "part1")
     if not os.path.isdir(tree):
         fail("tools/twopart.py produced no part1/: %s" % tree)
-    size, files = tree_measure(tree)
+    size, files = tree_measure(tree, CLIENT_EXCLUDE_ROOT)
     if size > COMPUTER_LIMIT:
         fail("part1 is %d B, over computer_space_limit %d B"
              % (size, COMPUTER_LIMIT))
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        add_tree(zf, tree)
+        add_tree(zf, tree, exclude_root=CLIENT_EXCLUDE_ROOT)
         add_file(zf, LICENSE, "LICENSE")
     return size, files
 

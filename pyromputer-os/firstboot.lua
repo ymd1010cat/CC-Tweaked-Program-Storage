@@ -24,6 +24,40 @@ local marker = require("marker")
 local NET_CONF    = "/etc/network.conf"
 local TZ_CONF     = "/etc/timezone.conf"
 
+-- fs.open returns a file handle or nil; "fs.write" is not an API. Report a
+-- failed open instead of crashing with "attempt to index local 'f' (a nil
+-- value)" (typical causes: /etc is not a directory, disk is read-only, or the
+-- computer filesystem is full).
+local function write_config(path, text)
+    local dir = path:match("^(.*)/[^/]+$")
+    if dir and dir ~= "" and not fs.exists(dir) then
+        pcall(fs.makeDir, dir)
+    end
+    if dir and dir ~= "" and not (fs.isDir and fs.isDir(dir)) then
+        print("[Error] Cannot create directory " .. dir .. " for " .. path .. ".")
+        return false
+    end
+    local okOpen, f = pcall(fs.open, path, "w")
+    if not okOpen or not f then
+        print("[Error] Cannot open " .. path .. " for writing.")
+        if type(fs.getFreeSpace) == "function" then
+            local okFree, free = pcall(fs.getFreeSpace, "/")
+            if okFree and type(free) == "number" then
+                print("Free space on /: " .. tostring(free) .. " bytes.")
+            end
+        end
+        print("The filesystem may be read-only or full.")
+        return false
+    end
+    local okWrite, err = pcall(function() f.write(text) end)
+    pcall(function() f.close() end)
+    if not okWrite then
+        print("[Error] Failed to write " .. path .. ": " .. tostring(err))
+        return false
+    end
+    return true
+end
+
 if marker.done() then return end
 
 policy.ensure_defaults()
@@ -411,24 +445,23 @@ local function skip_network_config(message)
         end
     end
 
-    if not fs.exists("/etc") then fs.makeDir("/etc") end
-    local f = fs.open(NET_CONF, "w")
-    f.write("modem_side=" .. modem_side .. "\n")
-    f.write("server_id=0\n")
-    f.write("offline=true\n")
-    f.write("channel=" .. channel .. "\n")
-    f.write("key=" .. key .. "\n")
-    f.close()
-
-    local p = fs.open("/etc/pkg.conf", "w")
-    p.write("modem_side=" .. modem_side .. "\n")
-    p.write("server_id=0\n")
-    p.write("offline=true\n")
-    p.write("channel=" .. channel .. "\n")
-    p.write("key=" .. key .. "\n")
-    p.close()
-
-    print("Saved " .. NET_CONF .. ": no update server, offline=true.")
+    local network_text = "modem_side=" .. modem_side .. "\n"
+        .. "server_id=0\n"
+        .. "offline=true\n"
+        .. "channel=" .. channel .. "\n"
+        .. "key=" .. key .. "\n"
+    local pkg_text = "modem_side=" .. modem_side .. "\n"
+        .. "server_id=0\n"
+        .. "offline=true\n"
+        .. "channel=" .. channel .. "\n"
+        .. "key=" .. key .. "\n"
+    local wrote_network = write_config(NET_CONF, network_text)
+    local wrote_pkg = write_config("/etc/pkg.conf", pkg_text)
+    if wrote_network and wrote_pkg then
+        print("Saved " .. NET_CONF .. ": no update server, offline=true.")
+    else
+        print("Warning: offline network config was not fully saved; setup will continue.")
+    end
     return true
 end
 
@@ -519,22 +552,22 @@ local function prompt_network()
     end
 
     -- Write /etc/network.conf
-    if not fs.exists("/etc") then fs.makeDir("/etc") end
-    local f = fs.open(NET_CONF, "w")
-    f.write("modem_side=" .. modem_side .. "\n")
-    f.write("server_id=" .. server_id .. "\n")
-    f.write("offline=" .. offline_value .. "\n")
-    f.write("channel=" .. channel .. "\n")
-    f.write("key=" .. key .. "\n")
-    f.close()
+    local network_text = "modem_side=" .. modem_side .. "\n"
+        .. "server_id=" .. server_id .. "\n"
+        .. "offline=" .. offline_value .. "\n"
+        .. "channel=" .. channel .. "\n"
+        .. "key=" .. key .. "\n"
+    local wrote_network = write_config(NET_CONF, network_text)
 
     -- Also write /etc/pkg.conf for backwards compatibility
-    local p = fs.open("/etc/pkg.conf", "w")
-    p.write("modem_side=" .. modem_side .. "\n")
-    p.write("server_id=" .. server_id .. "\n")
-    p.write("channel=" .. channel .. "\n")
-    p.write("key=" .. key .. "\n")
-    p.close()
+    local pkg_text = "modem_side=" .. modem_side .. "\n"
+        .. "server_id=" .. server_id .. "\n"
+        .. "channel=" .. channel .. "\n"
+        .. "key=" .. key .. "\n"
+    local wrote_pkg = write_config("/etc/pkg.conf", pkg_text)
+    if not (wrote_network and wrote_pkg) then
+        print("Warning: network config was not fully saved; setup will continue.")
+    end
 
     return true
 end
@@ -563,12 +596,9 @@ local function prompt_timezone()
     if label == nil then return end
     if label == "" then label = "UTC" end
 
-    if not fs.exists("/etc") then fs.makeDir("/etc") end
-    local f = fs.open(TZ_CONF, "w")
-    f.write("# Timezone configuration\n")
-    f.write("offset=" .. offset .. "\n")
-    f.write("label=" .. label .. "\n")
-    f.close()
+    write_config(TZ_CONF, "# Timezone configuration\n"
+        .. "offset=" .. offset .. "\n"
+        .. "label=" .. label .. "\n")
 
     tz.reload()
 end
@@ -632,6 +662,17 @@ end
 -- ============================================================
 
 local function apply(username, root_pwd, user_pwd)
+    -- First boot is system setup and must always run as root. A half-set-up or
+    -- previously configured disk can still have /etc/current_user pointing at a
+    -- normal account; perm then rejects add_user with "only root may add
+    -- accounts". Switch the console back to root before touching accounts.
+    if perm.get_current_user() ~= "root" then
+        local switched, switch_err = perm.set_current_user("root")
+        if not switched then
+            return false, "cannot switch firstboot to root: " .. tostring(switch_err)
+        end
+    end
+
     -- Clean up stock accounts
     if perm.user_exists("guest") then perm.del_user("guest") end
     if username ~= "admin" and perm.user_exists("admin") then

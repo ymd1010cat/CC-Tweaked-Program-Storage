@@ -47,9 +47,13 @@ def stage(part, target):
         manifest.unlink()
 
 
+CLIENT_SERVER_ONLY = {"pkgserver.lua", "netd.lua"}
+
+
 def add_tree(zf, src, extra=()):
     for path in sorted(src.rglob("*")):
-        if path.is_file() and path.name != MANIFEST:
+        if (path.is_file() and path.name != MANIFEST
+                and path.name not in CLIENT_SERVER_ONLY):
             zf.write(path, path.relative_to(src).as_posix())
     for name, text in extra:
         zf.writestr(name, text)
