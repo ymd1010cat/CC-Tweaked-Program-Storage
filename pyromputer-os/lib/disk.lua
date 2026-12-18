@@ -236,6 +236,12 @@ function disk.auto_mount(source, opts)
     end
     local existing = disk.mounted(source)
     if existing then
+        -- The persistent mount table can already name /disk from an earlier
+        -- session while the physical drive only becomes readable now. Refresh
+        -- module paths on every "already mounted" event too: otherwise a boot
+        -- where startup's first scan ran before the drive was ready leaves
+        -- /usr/pkgs/.../lib permanently out of package.path until umount/scan.
+        pcall(mounts.refresh_module_paths)
         return false, "already mounted on " .. existing.target
     end
     local target = opts.target or disk.pick_target(source)
@@ -270,6 +276,9 @@ end
 
 -- Mount every watched source that has a medium and is not mounted yet.
 function disk.scan()
+    -- Even when everything is already mounted, rescan the existing sources so
+    -- modules written/inserted after boot become visible without a remount.
+    pcall(mounts.refresh_module_paths)
     local done, failed = {}, {}
     for _, source in ipairs(disk.sources()) do
         if disk.present(source) then

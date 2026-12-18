@@ -341,6 +341,19 @@ while true do
 
     -- Only launch the shell after setup is complete
     if marker.done() then
+        -- CraftOS may announce a drive only after this startup chunk began.
+        -- Mount any already-present module medium and refresh package.path
+        -- before psh/rc.d require lazy modules from /usr/pkgs/.../lib.
+        pcall(function()
+            local ok_disk, disk_mod = pcall(require, "disk")
+            if ok_disk and type(disk_mod) == "table" and type(disk_mod.scan) == "function" then
+                disk_mod.scan()
+            end
+            if mounts and type(mounts.refresh_module_paths) == "function" then
+                mounts.refresh_module_paths()
+            end
+        end)
+
         -- Bring the /etc/rc.d units up once per boot. A unit that fails is
         -- logged and skipped, so it can never keep the shell from starting;
         -- psh skips the units that are already up when it takes over.
