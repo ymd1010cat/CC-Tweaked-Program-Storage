@@ -39,6 +39,13 @@ local cond    = require("cond")
 local theme   = require("theme")
 local arith   = require("arith")
 
+-- Refresh mounted-module paths inside THIS program environment. startup.lua
+-- runs as a separate CraftOS program with its own package.path; a disk that
+-- becomes readable after that launcher ran (or a mount table persisted from an
+-- earlier session) therefore must be rescanned here before psh lazily requires
+-- modules such as "pkg" from /usr/pkgs/<name>/lib.
+pcall(mounts.refresh_module_paths)
+
 -- lib/space.lua answers "is there room for this write?" for every writer below.
 -- It is required HERE, at column 0, rather than lazily inside each writer, so
 -- that tools/deploy.py puts it in the base half: a machine whose system module
