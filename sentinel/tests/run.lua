@@ -31,6 +31,16 @@ local function readFile(path)
     return text
 end
 
+-- Byte-exact read for comparing packaged files with their sources.
+local function readRaw(path)
+    if not fs.exists(path) then return nil end
+    local handle = fs.open(path, "rb") or fs.open(path, "r")
+    if not handle then return nil end
+    local text = handle.readAll()
+    handle.close()
+    return text
+end
+
 local function writeFile(path, text)
     local handle = fs.open(path, "w")
     if not handle then return false end
@@ -78,7 +88,7 @@ end
 
 local function isRequestType(kind)
     return kind == "salt_request" or kind == "auth_request"
-        or kind == "open_request"
+        or kind == "open_request" or kind == "airlock_request"
 end
 
 local fakeModem = {
@@ -778,11 +788,9 @@ local function consoleExitTests()
 end
 
 ---------------------------------------------------------------------------
--- console: "4. Write Key to Disk" copies the key to the floppy
+-- console: "4. Write Client + Key to Disk" provisions the whole terminal
 ---------------------------------------------------------------------------
 
--- The drive is faked so the flow can be driven without hardware; the files are
--- real, so the assertions read what the terminal would later copy.
 local function consoleDiskTests()
     local realPeripheral = peripheral
     ensureDir("/disk")
@@ -820,8 +828,21 @@ local function consoleDiskTests()
         }
     end
 
+    local function removeTree(path)
+        if not fs.exists(path) then return end
+        if fs.isDir(path) then
+            for _, name in ipairs(fs.list(path)) do
+                removeTree(path .. "/" .. name)
+            end
+            fs.delete(path)
+        else
+            fs.delete(path)
+        end
+    end
+
     local terminalKeys = dofile("/auth/terminal_keys.lua")
     local expectedKey = terminalKeys.get(TERMINAL_ID)
+    local bundle = dofile("/auth/client_bundle.lua")
 
     -- 1. No drive: the flow must say so and write nothing.
     peripheral = {
@@ -833,8 +854,9 @@ local function consoleDiskTests()
         call = function() return nil end,
         wrap = function() return {} end,
     }
-    if fs.exists("/disk/psk.txt") then fs.delete("/disk/psk.txt") end
-    if fs.exists("/disk/terminal_id.txt") then fs.delete("/disk/terminal_id.txt") end
+    removeTree("/disk/auth")
+    if fs.exists("/disk/install.lua") then fs.delete("/disk/install.lua") end
+    if fs.exists("/disk/startup.lua") then fs.delete("/disk/startup.lua") end
     -- login, menu 5, submenu 4, pause, submenu 0, menu 0
     local okNoDrive, errNoDrive, textNoDrive =
         runAdmin({ "rootuser", "rootpw", "5", "4", "", "0", "0" })
@@ -842,31 +864,169 @@ local function consoleDiskTests()
     check("console.disk.no_drive_reported",
         contains(textNoDrive, "no disk drive"))
     check("console.disk.no_drive_wrote_nothing",
-        readFile("/disk/psk.txt") == nil)
+        readRaw("/disk/auth/psk.txt") == nil
+            and readRaw("/disk/install.lua") == nil
+            and readRaw("/disk/startup.lua") == nil)
 
-    -- 2. Drive present: both files land with the registered values.
+    -- 2. Drive present: client files, installer, key and id all land.
     useDrive()
     local okDrive, errDrive, textDrive =
         runAdmin({ "rootuser", "rootpw", "5", "4", TERMINAL_ID, "", "0", "0" })
     check("console.disk.write_ran", okDrive, tostring(errDrive))
-    check("console.disk.reports_ok", contains(textDrive, "[OK] Wrote key for"))
+    check("console.disk.reports_ok", contains(textDrive, "[OK] Wrote client + key for"))
     check("console.disk.psk_matches_db",
-        readFile("/disk/psk.txt") == expectedKey, tostring(readFile("/disk/psk.txt")))
+        readRaw("/disk/auth/psk.txt") == expectedKey, tostring(readRaw("/disk/auth/psk.txt")))
     check("console.disk.id_matches",
-        readFile("/disk/terminal_id.txt") == TERMINAL_ID)
+        readRaw("/disk/auth/terminal_id.txt") == TERMINAL_ID)
+    check("console.disk.installer_written",
+        readRaw("/disk/install.lua") == bundle.installer)
+    local allOnDisk = true
+    local firstMissing = nil
+    for i = 1, #bundle.files do
+        local entry = bundle.files[i]
+        if readRaw("/disk/" .. entry.path) ~= entry.data then
+            allOnDisk = false
+            firstMissing = firstMissing or entry.path
+        end
+    end
+    check("console.disk.client_files_match_bundle", allOnDisk, tostring(firstMissing))
 
-    -- 3. Unknown terminal id: refused, and the disk keeps the previous values.
+    -- The packaged files must be the real terminal sources staged at their
+    -- deploy paths. startup.lua is checked at /tests/expected_startup.lua
+    -- because the test runner owns /startup.lua on this machine.
+    local sourceMatches = true
+    local firstMismatch = nil
+    for i = 1, #bundle.files do
+        local entry = bundle.files[i]
+        local staged = "/" .. entry.path
+        if entry.path == "startup.lua" then
+            staged = "/tests/expected_startup.lua"
+        end
+        if readRaw("/disk/" .. entry.path) ~= readRaw(staged) then
+            sourceMatches = false
+            firstMismatch = firstMismatch or entry.path
+        end
+    end
+    check("console.disk.client_files_match_sources", sourceMatches, tostring(firstMismatch))
+    check("console.disk.no_server_files_leaked",
+        not fs.exists("/disk/auth/users.db")
+            and not fs.exists("/disk/auth/user_manager.lua")
+            and not fs.exists("/disk/auth/terminal_keys.db"))
+
+    -- 3. Installer: copy the floppy onto a fresh target root.
+    local chunk, loadErr = loadfile("/disk/install.lua")
+    check("console.disk.installer_loads", type(chunk) == "function", tostring(loadErr))
+    local previousStartup = readRaw("/disk/startup.lua")
+    if type(chunk) == "function" then
+        local out = {}
+        local realPrint = print
+        local okInstall, installResult = pcall(function()
+            print = function(text) out[#out + 1] = tostring(text) end
+            return chunk("/installtest", "/disk")
+        end)
+        print = realPrint
+        check("console.disk.installer_runs", okInstall and installResult == true,
+            tostring(installResult))
+        check("console.disk.installer_reports_ok",
+            contains(table.concat(out, "\n"), "[OK] Installed Sentinel terminal"))
+        local installedAll = true
+        local firstBad = nil
+        for i = 1, #bundle.files do
+            local entry = bundle.files[i]
+            if entry.path ~= "startup.lua"
+                and readRaw("/installtest/" .. entry.path) ~= readRaw("/" .. entry.path) then
+                installedAll = false
+                firstBad = firstBad or entry.path
+            end
+        end
+        if readRaw("/installtest/startup.lua") ~= previousStartup then
+            installedAll = false
+            firstBad = firstBad or "startup.lua"
+        end
+        check("console.disk.installed_client_matches", installedAll, tostring(firstBad))
+        check("console.disk.installed_psk_matches",
+            readRaw("/installtest/auth/psk.txt") == expectedKey)
+        check("console.disk.installed_id_matches",
+            readRaw("/installtest/auth/terminal_id.txt") == TERMINAL_ID)
+        check("console.disk.installed_no_installer",
+            not fs.exists("/installtest/install.lua"))
+    end
+    removeTree("/installtest")
+
+    -- When run from the CraftOS shell ("disk/install") the installer finds the
+    -- floppy directory from its own program path. The raw test environment has
+    -- no shell API, so only that handle is stubbed here.
+    removeTree("/installtestpath")
+    local realShell = rawget(_G, "shell")
+    rawset(_G, "shell", {
+        getRunningProgram = function() return "disk/install.lua" end,
+    })
+    local outPathRun = {}
+    local realPrintPath = print
+    local okPathRun, pathResult = pcall(function()
+        print = function(text) outPathRun[#outPathRun + 1] = tostring(text) end
+        return chunk("/installtestpath")
+    end)
+    print = realPrintPath
+    rawset(_G, "shell", realShell)
+    check("console.disk.path_detected", okPathRun and pathResult == true,
+        tostring(pathResult))
+    check("console.disk.path_installed_psk",
+        readRaw("/installtestpath/auth/psk.txt") == expectedKey)
+    check("console.disk.path_installed_id",
+        readRaw("/installtestpath/auth/terminal_id.txt") == TERMINAL_ID)
+    check("console.disk.path_installed_startup",
+        readRaw("/installtestpath/startup.lua") == previousStartup)
+    check("console.disk.path_installed_core",
+        readRaw("/installtestpath/system/kernel.lua") == readRaw("/system/kernel.lua")
+            and readRaw("/installtestpath/auth/login.lua") == readRaw("/auth/login.lua"))
+    removeTree("/installtestpath")
+
+    -- 4. Unknown terminal id: refused, and the disk keeps the previous values.
     local okUnknown, errUnknown, textUnknown =
         runAdmin({ "rootuser", "rootpw", "5", "4", "no-such-id", "", "0", "0" })
     check("console.disk.unknown_ran", okUnknown, tostring(errUnknown))
     check("console.disk.unknown_refused",
         contains(textUnknown, "terminal id not registered"))
     check("console.disk.unknown_keeps_previous",
-        readFile("/disk/psk.txt") == expectedKey)
+        readRaw("/disk/auth/psk.txt") == expectedKey
+            and readRaw("/disk/startup.lua") == previousStartup)
+
+    -- 5. Incomplete floppy: installer refuses and leaves the target untouched.
+    local chunkBroken = loadfile("/disk/install.lua")
+    ensureDir("/brokenfloppy")
+    local outBroken = {}
+    local realPrintBroken = print
+    local okBroken, brokenResult = pcall(function()
+        print = function(text) outBroken[#outBroken + 1] = tostring(text) end
+        return chunkBroken("/brokentarget", "/brokenfloppy")
+    end)
+    print = realPrintBroken
+    check("console.disk.installer_refuses_incomplete",
+        okBroken and brokenResult == false, tostring(brokenResult))
+    check("console.disk.incomplete_reports_missing",
+        contains(table.concat(outBroken, "\n"), "incomplete Sentinel install disk"))
+    check("console.disk.incomplete_wrote_nothing",
+        not fs.exists("/brokentarget"))
+    removeTree("/brokenfloppy")
+
+    -- 6. Missing bundle: the console refuses before writing anything to disk.
+    local bundleText = readRaw("/auth/client_bundle.lua")
+    fs.delete("/auth/client_bundle.lua")
+    local okNoBundle, errNoBundle, textNoBundle =
+        runAdmin({ "rootuser", "rootpw", "5", "4", TERMINAL_ID, "", "0", "0" })
+    writeFile("/auth/client_bundle.lua", bundleText)
+    check("console.disk.no_bundle_ran", okNoBundle, tostring(errNoBundle))
+    check("console.disk.no_bundle_reported",
+        contains(textNoBundle, "/auth/client_bundle.lua is not loadable"))
+    check("console.disk.no_bundle_keeps_previous",
+        readRaw("/disk/auth/psk.txt") == expectedKey
+            and readRaw("/disk/startup.lua") == previousStartup)
 
     peripheral = realPeripheral
-    if fs.exists("/disk/psk.txt") then fs.delete("/disk/psk.txt") end
-    if fs.exists("/disk/terminal_id.txt") then fs.delete("/disk/terminal_id.txt") end
+    removeTree("/disk/auth")
+    if fs.exists("/disk/install.lua") then fs.delete("/disk/install.lua") end
+    if fs.exists("/disk/startup.lua") then fs.delete("/disk/startup.lua") end
 end
 
 ---------------------------------------------------------------------------
@@ -887,6 +1047,499 @@ local function findQueuedEvent()
     if not newest then return nil, nil end
     local path = "/audit_queue/" .. newest
     return path, textutils.unserialize(readFile(path))
+end
+
+---------------------------------------------------------------------------
+-- airlock: two-door interlock + three Sentinel terminals + audit trail
+---------------------------------------------------------------------------
+
+local function airlockTests()
+    -----------------------------------------------------------------------
+    -- pure state machine: two doors, interlock, timed entry/exit cycles
+    -----------------------------------------------------------------------
+    local stateLib = dofile("/system/airlock_state.lua")
+    local s = stateLib.new({ outer_hold_ms = 100, inner_hold_ms = 120, equalize_ms = 50 })
+    local snap = stateLib.snapshot(s)
+    check("airlock.state.initial_closed", snap.outer_open == false and snap.inner_open == false
+        and snap.phase == "idle" and snap.busy == false, tostring(snap.phase))
+
+    local okOpen, reasonOpen = stateLib.request(s, "OUTER_A", "open_outer", 1000)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.outer_opens", okOpen == true and reasonOpen == "opened"
+        and snap.outer_open == true and snap.inner_open == false, tostring(reasonOpen))
+
+    local okLocked, reasonLocked = stateLib.request(s, "INNER", "open_inner", 1001)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.inner_interlocked", okLocked == false
+        and reasonLocked == "interlock_outer_open" and snap.inner_open == false
+        and snap.outer_open == true, tostring(reasonLocked))
+    local okStation, reasonStation = stateLib.request(s, "OUTER_A", "cycle_out", 1002)
+    check("airlock.state.outer_station_restricted", okStation == false
+        and reasonStation == "station_not_allowed", tostring(reasonStation))
+
+    check("airlock.state.outer_closes",
+        stateLib.request(s, "OUTER_A", "close_outer", 1010) == true)
+    check("airlock.state.inner_opens",
+        stateLib.request(s, "INNER", "open_inner", 1011) == true)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.inner_open_phase", snap.inner_open == true and snap.outer_open == false
+        and snap.phase == "manual_inner_open", tostring(snap.phase))
+    local okOuterLocked, reasonOuterLocked = stateLib.request(s, "INNER", "open_outer", 1012)
+    check("airlock.state.outer_interlocked", okOuterLocked == false
+        and reasonOuterLocked == "interlock_inner_open", tostring(reasonOuterLocked))
+    check("airlock.state.inner_closes",
+        stateLib.request(s, "INNER", "close_inner", 1020) == true)
+
+    local now = 2000
+    local okCycle, reasonCycle = stateLib.request(s, "OUTER_A", "cycle_in", now)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.entry_cycle_starts", okCycle == true and reasonCycle == "started"
+        and snap.outer_open == true and snap.inner_open == false and snap.busy == true
+        and snap.phase == "cycle_in_outer_open", tostring(snap.phase))
+    local okBusy, reasonBusy = stateLib.request(s, "INNER", "open_inner", now + 1)
+    check("airlock.state.cycle_rejects_other_actions", okBusy == false
+        and reasonBusy == "busy", tostring(reasonBusy))
+    check("airlock.state.cycle_not_early", stateLib.tick(s, now + 99) == false)
+    check("airlock.state.entry_outer_closes_for_equalize", stateLib.tick(s, now + 100) == true)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.entry_equalizing_both_closed", snap.outer_open == false
+        and snap.inner_open == false and snap.busy == true
+        and snap.phase == "cycle_in_equalizing", tostring(snap.phase))
+    check("airlock.state.entry_equalize_not_early", stateLib.tick(s, now + 149) == false)
+    check("airlock.state.entry_inner_opens", stateLib.tick(s, now + 150) == true)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.entry_inner_phase", snap.outer_open == false and snap.inner_open == true
+        and snap.busy == true and snap.phase == "cycle_in_inner_open", tostring(snap.phase))
+    check("airlock.state.entry_inner_closes_done", stateLib.tick(s, now + 270) == true)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.entry_done_idle", snap.outer_open == false and snap.inner_open == false
+        and snap.busy == false and snap.phase == "idle", tostring(snap.phase))
+
+    now = 3000
+    local okOut, reasonOut = stateLib.request(s, "INNER", "cycle_out", now)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.exit_cycle_starts", okOut == true and reasonOut == "started"
+        and snap.inner_open == true and snap.outer_open == false and snap.busy == true
+        and snap.phase == "cycle_out_inner_open", tostring(snap.phase))
+    check("airlock.state.exit_inner_closes", stateLib.tick(s, now + 120) == true)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.exit_equalizing", snap.outer_open == false and snap.inner_open == false
+        and snap.phase == "cycle_out_equalizing", tostring(snap.phase))
+    check("airlock.state.exit_outer_opens", stateLib.tick(s, now + 170) == true)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.exit_outer_phase", snap.outer_open == true and snap.inner_open == false
+        and snap.phase == "cycle_out_outer_open", tostring(snap.phase))
+    check("airlock.state.exit_done_idle", stateLib.tick(s, now + 270) == true)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.exit_done_closed", snap.outer_open == false and snap.inner_open == false
+        and snap.busy == false, tostring(snap.phase))
+
+    now = 4000
+    check("airlock.state.abort_cycle_request", stateLib.request(s, "OUTER_B", "cycle_in", now) == true)
+    stateLib.tick(s, now + 100)
+    local okAbort, reasonAbort = stateLib.request(s, "OUTER_B", "abort", now + 110)
+    snap = stateLib.snapshot(s)
+    check("airlock.state.abort_closes_both", okAbort == true and reasonAbort == "aborted"
+        and snap.outer_open == false and snap.inner_open == false and snap.busy == false
+        and snap.phase == "idle", tostring(reasonAbort))
+    local okAbort2, reasonAbort2 = stateLib.request(s, "OUTER_A", "abort", now + 120)
+    check("airlock.state.abort_idle", okAbort2 == true and reasonAbort2 == "already_closed")
+    local okStatus, reasonStatus, statusSnap = stateLib.request(s, "OUTER_A", "status", now + 130)
+    check("airlock.state.status_readonly", okStatus == true and reasonStatus == "state"
+        and statusSnap.outer_open == false and statusSnap.inner_open == false)
+
+    -----------------------------------------------------------------------
+    -- controller + signed terminal protocol against the fake modem/redstone
+    -----------------------------------------------------------------------
+    local oldId = readFile("/auth/terminal_id.txt")
+    local oldPsk = readFile("/auth/psk.txt")
+    local hadTerminalCfg = fs.exists("/auth/airlock_terminal.lua")
+    local oldTerminalCfg = hadTerminalCfg and readFile("/auth/airlock_terminal.lua") or nil
+    local oldHandler = bus.handler
+    local stationIds = { "TERM-OUTER-A", "TERM-OUTER-B", "TERM-INNER" }
+    local stationForId = {
+        ["TERM-OUTER-A"] = "OUTER_A",
+        ["TERM-OUTER-B"] = "OUTER_B",
+        ["TERM-INNER"] = "INNER",
+    }
+    local keys = {}
+    keys[oldId] = oldPsk
+    local terminalKeys = dofile("/auth/terminal_keys.lua")
+    for _, id in ipairs(stationIds) do
+        terminalKeys.add(id)
+        keys[id] = terminalKeys.get(id)
+    end
+    -- Add a temporary admin account so the suite can verify both sides of the
+    -- per-action threshold (operator denied for cycles, admin allowed).
+    local oldUsersDb = readFile("/auth/users.db")
+    local usersWithAdmin = textutils.unserialize(oldUsersDb)
+    usersWithAdmin.adminuser = { salt = "testsalt", hash = "testhash", role = "admin" }
+    writeFile("/auth/users.db", textutils.serialize(usersWithAdmin))
+    clearQueue()
+    clearSent()
+    clearRedstone()
+    local controller = dofile("/system/airlock_controller.lua")
+    local bootOk, bootErr = controller.boot()
+    check("airlock.controller.boots", bootOk == true, tostring(bootErr))
+
+    local function lastLevel(side)
+        for i = #redstoneCalls, 1, -1 do
+            if redstoneCalls[i].side == side then return redstoneCalls[i].level end
+        end
+        return nil
+    end
+    check("airlock.controller.boot_outputs_low",
+        lastLevel("right") == 0 and lastLevel("left") == 0,
+        tostring(lastLevel("right")) .. "/" .. tostring(lastLevel("left")))
+
+    local airlockControllers = { controller }
+    local fakeNow = 100000
+    local handlerFailure = nil
+    bus.handler = function(message, replyChannel)
+        if type(message) == "table" and message.type == "airlock_request" then
+            local handledAny = false
+            local lastWhy = nil
+            for _, ctrl in ipairs(airlockControllers) do
+                local handled, why = ctrl.handleMessage(message, replyChannel, fakeNow)
+                if handled then handledAny = true else lastWhy = why end
+            end
+            if handledAny then handlerFailure = nil else handlerFailure = lastWhy end
+            return
+        end
+        if oldHandler then oldHandler(message, replyChannel) end
+    end
+
+    local function writeTerminalConfig(airlockId, station, channel)
+        writeFile("/auth/airlock_terminal.lua", "return " .. textutils.serialize({
+            airlock_id = airlockId or "A1",
+            station = station,
+            channel = channel or 3,
+        }))
+    end
+    local function useStation(id, airlockId, station, channel)
+        writeFile("/auth/terminal_id.txt", id)
+        writeFile("/auth/psk.txt", keys[id] or "")
+        writeTerminalConfig(airlockId or "A1", station or stationForId[id] or "OUTER_A", channel)
+    end
+    local function clientRequest(id, username, role, action, airlockId, station, channel)
+        useStation(id, airlockId, station, channel)
+        clearQueue()
+        local client = dofile("/system/airlock_client.lua")
+        return client.request(username, role, action)
+    end
+
+    local ok1, reason1, code1, state1 =
+        clientRequest("TERM-OUTER-A", "alice", "operator", "open_outer")
+    check("airlock.client.open_outer_ok", ok1 == true and code1 == nil,
+        tostring(reason1) .. "/" .. tostring(code1))
+    check("airlock.client.state_outer_open", state1 ~= nil and state1.outer_open == true
+        and state1.inner_open == false and state1.phase == "manual_outer_open"
+        and state1.station == "OUTER_A", state1 and state1.phase or "nil")
+    check("airlock.controller.outer_output_high",
+        lastLevel("right") == 15 and lastLevel("left") == 0,
+        tostring(lastLevel("right")) .. "/" .. tostring(lastLevel("left")))
+
+    local ok2, reason2, code2 = clientRequest("TERM-INNER", "alice", "operator", "open_inner")
+    check("airlock.client.interlock_denied", ok2 == false and code2 == "denied"
+        and reason2 == "interlock_outer_open", tostring(reason2) .. "/" .. tostring(code2))
+    check("airlock.controller.inner_output_low", lastLevel("left") == 0)
+
+    local ok3, reason3, code3 =
+        clientRequest("TERM-OUTER-B", "adminuser", "admin", "cycle_out")
+    check("airlock.controller.station_restricted", ok3 == false and code3 == "denied"
+        and reason3 == "station_not_allowed", tostring(reason3))
+
+    local okRole, reasonRole, codeRole =
+        clientRequest("TERM-OUTER-A", "alice", "root", "status")
+    check("airlock.controller.forged_role_denied", okRole == false and codeRole == "denied"
+        and reasonRole == "role", tostring(reasonRole))
+
+    local okGhost, _, codeGhost = clientRequest(oldId, "alice", "operator", "status")
+    check("airlock.controller.unknown_terminal_silent", okGhost == false and codeGhost == "timeout",
+        tostring(codeGhost))
+    check("airlock.controller.unknown_terminal_no_handler_failure",
+        handlerFailure == "unknown_terminal", tostring(handlerFailure))
+
+    -- Replay: the same signed request twice must only actuate and answer once.
+    local replayNonce = "airlock-replay-1"
+    local replayData = "A1|TERM-OUTER-B|alice|operator|close_outer|" .. replayNonce
+    local replayReq = {
+        protocol = "sentinel_airlock_v2",
+        type = "airlock_request",
+        airlock_id = "A1",
+        terminal_id = "TERM-OUTER-B",
+        username = "alice",
+        role = "operator",
+        action = "close_outer",
+        nonce = replayNonce,
+        sig = crypto.sign("TERM-OUTER-B", replayData),
+    }
+    local responsesBefore = countSentMessage("airlock_response")
+    local handledFirst, whyFirst = controller.handleMessage(replayReq, 4321, fakeNow)
+    local handledSecond, whySecond = controller.handleMessage(replayReq, 4321, fakeNow)
+    check("airlock.controller.replay_first_accepted", handledFirst == true, tostring(whyFirst))
+    check("airlock.controller.replay_second_dropped",
+        handledSecond == false and whySecond == "replay", tostring(whySecond))
+    check("airlock.controller.replay_single_reply",
+        countSentMessage("airlock_response") == responsesBefore + 1,
+        tostring(countSentMessage("airlock_response") - responsesBefore))
+
+    local badNonce = "airlock-badsig-1"
+    local badReq = {
+        protocol = "sentinel_airlock_v2",
+        type = "airlock_request",
+        airlock_id = "A1",
+        terminal_id = "TERM-OUTER-B",
+        username = "alice",
+        role = "operator",
+        action = "open_outer",
+        nonce = badNonce,
+        sig = crypto.sign("TERM-INNER",
+            "A1|TERM-OUTER-B|alice|operator|open_outer|" .. badNonce),
+    }
+    local handledBad, whyBad = controller.handleMessage(badReq, 4321, fakeNow)
+    check("airlock.controller.bad_signature_dropped",
+        handledBad == false and whyBad == "signature", tostring(whyBad))
+    clearQueue()
+
+    -----------------------------------------------------------------------
+    -- terminal UI -> controller -> Sentinel audit queue
+    -----------------------------------------------------------------------
+    local function clearAuditQueue()
+        if fs.exists("/audit_queue") then
+            for _, name in ipairs(fs.list("/audit_queue")) do
+                fs.delete("/audit_queue/" .. name)
+            end
+        end
+    end
+    local function auditEvents()
+        local events = {}
+        if not fs.exists("/audit_queue") then return events end
+        for _, name in ipairs(fs.list("/audit_queue")) do
+            if name:sub(-4) == ".evt" then
+                local event = textutils.unserialize(readFile("/audit_queue/" .. name))
+                if type(event) == "table" then events[#events + 1] = event end
+            end
+        end
+        return events
+    end
+    local function hasAuditEvent(events, terminalId, action, username, role)
+        for _, event in ipairs(events) do
+            if event.terminal_id == terminalId and event.action == action
+                and event.username == username and event.role == role
+                and event.protocol == "secure_auth_v5" and event.type == "audit_event" then
+                local data = terminalId .. "|" .. username .. "|" .. role .. "|"
+                    .. action .. "|" .. tostring(event.timestamp) .. "|" .. tostring(event.nonce)
+                if crypto.verify(terminalId, data, event.sig) == true then return true end
+            end
+        end
+        return false
+    end
+    local function uiPerform(stationId, stationName, username, role, action, airlockId, channel)
+        useStation(stationId, airlockId or "A1", stationName, channel)
+        clearQueue()
+        local ui = dofile("/system/airlock_ui.lua")
+        return ui.perform({ name = username, role = role }, action)
+    end
+
+    clearAuditQueue()
+    local okAuditOpen, reasonAuditOpen =
+        uiPerform("TERM-OUTER-A", "OUTER_A", "alice", "operator", "open_outer")
+    check("airlock.ui.open_outer_ok", okAuditOpen == true, tostring(reasonAuditOpen))
+    local events = auditEvents()
+    check("airlock.audit.success_logged",
+        hasAuditEvent(events, "TERM-OUTER-A", "AIRLOCK_A1_OPEN_OUTER", "alice", "operator"),
+        "events=" .. tostring(#events))
+
+    local okAuditDenied, reasonAuditDenied, codeAuditDenied =
+        uiPerform("TERM-INNER", "INNER", "adminuser", "admin", "cycle_out")
+    check("airlock.ui.interlock_denied", okAuditDenied == false and codeAuditDenied == "denied"
+        and reasonAuditDenied == "interlock_outer_open", tostring(reasonAuditDenied))
+    events = auditEvents()
+    check("airlock.audit.denied_logged",
+        hasAuditEvent(events, "TERM-INNER",
+            "AIRLOCK_A1_CYCLE_OUT_DENIED_INTERLOCK_OUTER_OPEN", "adminuser", "admin"),
+        "events=" .. tostring(#events))
+
+    local okAbortUi, reasonAbortUi =
+        uiPerform("TERM-INNER", "INNER", "alice", "operator", "abort")
+    check("airlock.ui.abort_ok", okAbortUi == true and reasonAbortUi == "aborted",
+        tostring(reasonAbortUi))
+    events = auditEvents()
+    check("airlock.audit.abort_logged",
+        hasAuditEvent(events, "TERM-INNER", "AIRLOCK_A1_ABORT", "alice", "operator"),
+        "events=" .. tostring(#events))
+    check("airlock.controller.abort_outputs_low",
+        lastLevel("right") == 0 and lastLevel("left") == 0)
+
+    local okLowRole, _, codeLowRole =
+        uiPerform("TERM-OUTER-A", "OUTER_A", "bob", "user", "open_outer")
+    check("airlock.ui.low_role_refused", okLowRole == false and codeLowRole == "denied",
+        tostring(codeLowRole))
+    events = auditEvents()
+    check("airlock.audit.low_role_logged",
+        hasAuditEvent(events, "TERM-OUTER-A",
+            "AIRLOCK_A1_OPEN_OUTER_DENIED_INSUFFICIENT_ROLE", "bob", "user"),
+        "events=" .. tostring(#events))
+
+    -- Operator is below the default "admin" threshold for automatic cycles:
+    -- the controller denies the action without changing outputs or session.
+    local okCycleDeniedUi, reasonCycleDeniedUi, codeCycleDeniedUi =
+        uiPerform("TERM-OUTER-A", "OUTER_A", "alice", "operator", "cycle_in")
+    check("airlock.ui.operator_cycle_denied", okCycleDeniedUi == false
+        and codeCycleDeniedUi == "denied" and reasonCycleDeniedUi == "insufficient_role",
+        tostring(reasonCycleDeniedUi) .. "/" .. tostring(codeCycleDeniedUi))
+    events = auditEvents()
+    check("airlock.audit.insufficient_role_logged",
+        hasAuditEvent(events, "TERM-OUTER-A",
+            "AIRLOCK_A1_CYCLE_IN_DENIED_INSUFFICIENT_ROLE", "alice", "operator"),
+        "events=" .. tostring(#events))
+    check("airlock.perms.denied_cycle_outputs_low",
+        lastLevel("right") == 0 and lastLevel("left") == 0
+        and controller.getState().phase == "idle", tostring(controller.getState().phase))
+
+    -- Timed entry cycle through the real controller/client path (fake clock).
+    fakeNow = 200000
+    local okOpCycleOut, reasonOpCycleOut, codeOpCycleOut =
+        clientRequest("TERM-INNER", "alice", "operator", "cycle_out")
+    check("airlock.perms.operator_cycle_out_denied", okOpCycleOut == false
+        and codeOpCycleOut == "denied" and reasonOpCycleOut == "insufficient_role",
+        tostring(reasonOpCycleOut) .. "/" .. tostring(codeOpCycleOut))
+    local okCycleClient, reasonCycleClient, codeCycleClient, cycleState =
+        clientRequest("TERM-OUTER-A", "adminuser", "admin", "cycle_in")
+    check("airlock.controller.entry_cycle_started", okCycleClient == true and codeCycleClient == nil
+        and reasonCycleClient == "started" and cycleState ~= nil and cycleState.busy == true
+        and lastLevel("right") == 15 and lastLevel("left") == 0,
+        tostring(reasonCycleClient) .. "/" .. tostring(codeCycleClient))
+    fakeNow = fakeNow + 4000
+    controller.tick(fakeNow)
+    local cs = controller.getState()
+    check("airlock.controller.entry_equalize_outputs_low",
+        cs.phase == "cycle_in_equalizing" and cs.outer_open == false and cs.inner_open == false
+        and lastLevel("right") == 0 and lastLevel("left") == 0, tostring(cs.phase))
+    fakeNow = fakeNow + 1500
+    controller.tick(fakeNow)
+    cs = controller.getState()
+    check("airlock.controller.entry_inner_opens",
+        cs.phase == "cycle_in_inner_open" and cs.inner_open == true and cs.outer_open == false
+        and lastLevel("left") == 15 and lastLevel("right") == 0, tostring(cs.phase))
+    fakeNow = fakeNow + 4000
+    controller.tick(fakeNow)
+    cs = controller.getState()
+    check("airlock.controller.entry_finishes_closed",
+        cs.phase == "idle" and cs.outer_open == false and cs.inner_open == false
+        and lastLevel("right") == 0 and lastLevel("left") == 0, tostring(cs.phase))
+
+    -----------------------------------------------------------------------
+    -- two airlocks on the same network: same channel 3, separate airlock_id
+    -----------------------------------------------------------------------
+    local a2Ids = { "TERM-A2-OUTER-A", "TERM-A2-OUTER-B", "TERM-A2-INNER" }
+    for _, id in ipairs(a2Ids) do
+        terminalKeys.add(id)
+        keys[id] = terminalKeys.get(id)
+    end
+    local controllerA2 = dofile("/system/airlock_controller.lua")
+    local bootA2, bootA2Err = controllerA2.boot({
+        protocol = "sentinel_airlock_v2",
+        airlock_id = "A2",
+        channel = 3,
+        outer_side = "top",
+        inner_side = "bottom",
+        outer_hold_ms = 4000,
+        inner_hold_ms = 4000,
+        equalize_ms = 1500,
+        require_role = "operator",
+        nonce_window_ms = 15000,
+        stations = {
+            ["TERM-A2-OUTER-A"] = "OUTER_A",
+            ["TERM-A2-OUTER-B"] = "OUTER_B",
+            ["TERM-A2-INNER"] = "INNER",
+        },
+    })
+    check("airlock.multi.second_controller_boots", bootA2 == true, tostring(bootA2Err))
+    airlockControllers[#airlockControllers + 1] = controllerA2
+
+    fakeNow = 300000
+    local okA2, reasonA2, codeA2, stateA2 =
+        clientRequest("TERM-A2-OUTER-A", "alice", "operator", "open_outer", "A2", "OUTER_A", 3)
+    check("airlock.multi.second_airlock_opens", okA2 == true and reasonA2 == "opened"
+        and stateA2 ~= nil and stateA2.outer_open == true and stateA2.airlock_id == "A2",
+        tostring(reasonA2) .. "/" .. tostring(codeA2))
+    check("airlock.multi.second_airlock_outputs_isolated",
+        lastLevel("top") == 15 and lastLevel("bottom") == 0
+        and lastLevel("right") == 0 and lastLevel("left") == 0,
+        tostring(lastLevel("top")) .. "/" .. tostring(lastLevel("bottom"))
+        .. "/" .. tostring(lastLevel("right")) .. "/" .. tostring(lastLevel("left")))
+    local stateA1 = controller.getState()
+    local stateA2b = controllerA2.getState()
+    check("airlock.multi.first_airlock_untouched",
+        stateA1.outer_open == false and stateA1.inner_open == false and stateA1.phase == "idle"
+        and stateA2b.outer_open == true and stateA2b.phase == "manual_outer_open",
+        tostring(stateA1.phase) .. "/" .. tostring(stateA2b.phase))
+
+    -- A request carrying A1's id signed by an A2 terminal must not operate A2,
+    -- and an A2 request naming an A1 terminal must not operate A1.
+    local crossNonce1 = "airlock-cross-a1-1"
+    local crossReq1 = {
+        protocol = "sentinel_airlock_v2", type = "airlock_request",
+        airlock_id = "A1", terminal_id = "TERM-A2-OUTER-A",
+        username = "alice", role = "operator", action = "abort",
+        nonce = crossNonce1,
+        sig = crypto.sign("TERM-A2-OUTER-A",
+            "A1|TERM-A2-OUTER-A|alice|operator|abort|" .. crossNonce1),
+    }
+    local a2Handled, a2Why = controllerA2.handleMessage(crossReq1, 4321, fakeNow)
+    check("airlock.multi.wrong_airlock_id_dropped", a2Handled == false
+        and a2Why == "airlock_mismatch", tostring(a2Why))
+    local crossNonce2 = "airlock-cross-a2-1"
+    local crossReq2 = {
+        protocol = "sentinel_airlock_v2", type = "airlock_request",
+        airlock_id = "A2", terminal_id = "TERM-OUTER-A",
+        username = "alice", role = "operator", action = "abort",
+        nonce = crossNonce2,
+        sig = crypto.sign("TERM-OUTER-A",
+            "A2|TERM-OUTER-A|alice|operator|abort|" .. crossNonce2),
+    }
+    local a1Handled, a1Why = controller.handleMessage(crossReq2, 4321, fakeNow)
+    check("airlock.multi.cross_airlock_terminal_dropped", a1Handled == false
+        and (a1Why == "airlock_mismatch" or a1Why == "unknown_terminal"), tostring(a1Why))
+    check("airlock.multi.cross_attempt_no_state_change",
+        controllerA2.getState().outer_open == true and controller.getState().outer_open == false)
+
+    -- The audit action is namespaced with the airlock_id too.
+    clearQueue()
+    clearAuditQueue()
+    local okA2Abort, reasonA2Abort =
+        uiPerform("TERM-A2-OUTER-A", "OUTER_A", "alice", "operator", "abort", "A2")
+    check("airlock.multi.second_airlock_abort_ok", okA2Abort == true
+        and reasonA2Abort == "aborted", tostring(reasonA2Abort))
+    events = auditEvents()
+    check("airlock.multi.audit_namespaced",
+        hasAuditEvent(events, "TERM-A2-OUTER-A", "AIRLOCK_A2_ABORT", "alice", "operator"),
+        "events=" .. tostring(#events))
+    check("airlock.multi.second_airlock_abort_outputs_low",
+        lastLevel("top") == 0 and lastLevel("bottom") == 0)
+
+    -- Restore the terminal identity and files used by later test groups.
+    bus.handler = oldHandler
+    clearQueue()
+    clearSent()
+    clearRedstone()
+    clearAuditQueue()
+    writeFile("/auth/terminal_id.txt", oldId or "")
+    writeFile("/auth/psk.txt", oldPsk or "")
+    if oldUsersDb then writeFile("/auth/users.db", oldUsersDb) end
+    if hadTerminalCfg then
+        writeFile("/auth/airlock_terminal.lua", oldTerminalCfg)
+    elseif fs.exists("/auth/airlock_terminal.lua") then
+        fs.delete("/auth/airlock_terminal.lua")
+    end
+    for _, id in ipairs(stationIds) do
+        pcall(terminalKeys.remove, id)
+    end
+    for _, id in ipairs(a2Ids) do
+        pcall(terminalKeys.remove, id)
+    end
 end
 
 local function auditTests()
@@ -1049,10 +1702,11 @@ clientOpenTests()
 uiDeniedTests()
 consoleExitTests()
 consoleDiskTests()
+airlockTests()
 auditTests()
 
 print("OFFLINE_PASS " .. tostring(pass))
 print("OFFLINE_FAIL " .. tostring(fail))
-print("OFFLINE_GROUPS 12")
+print("OFFLINE_GROUPS 13")
 print("OFFLINE_RESULT pass=" .. tostring(pass) .. " fail=" .. tostring(fail))
 print("TEST_DONE")

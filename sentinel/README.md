@@ -92,6 +92,7 @@ users.db 快照里的真实角色”规范化后再比对（见 5.3），两处�
 | `/startup.lua` | `sentinel/auth_server/startup.lua` |
 | `/auth/server_crypto.lua` | `sentinel/auth_server/auth/server_crypto.lua` |
 | `/auth/terminal_keys.lua` | `sentinel/auth_server/auth/terminal_keys.lua` |
+| `/auth/client_bundle.lua` | `sentinel/auth_server/auth/client_bundle.lua` |
 | `/auth/user_manager.lua` | `sentinel/terminal/auth/user_manager.lua` |
 | `/auth/role_policy.lua` | `sentinel/common/role_policy.lua` |
 | `/system/auth_server.lua` | `sentinel/auth_server/system/auth_server.lua` |
@@ -99,6 +100,12 @@ users.db 快照里的真实角色”规范化后再比对（见 5.3），两处�
 
 运行时生成：`/auth/server_id`（首次启动写入，24 位字母数字，之后永不更换）、
 `/auth/users.db`（用户库）、`/auth/terminal_keys.db`（终端密钥库）。
+
+`/auth/client_bundle.lua` 是认证服务器携带的客户端安装包：由 `tools/build_client_bundle.ps1`
+从 `sentinel/terminal/` 与 `sentinel/common/` 的 14 个客户端源文件生成，并嵌入软盘安装器
+`tools/disk_install.lua`。该文件由仓库直接提供，服务器上不需要运行生成脚本；改动过客户端
+源码后在开发机重新执行 `pwsh -File tools/build_client_bundle.ps1`，离线测试会用 `-Check`
+拒绝过期包。
 
 ### 2.2 审计服务器
 
@@ -136,6 +143,13 @@ users.db 快照里的真实角色”规范化后再比对（见 5.3），两处�
 | `/system/audit.lua` | `sentinel/terminal/system/audit.lua` |
 | `/system/kernel.lua` | `sentinel/terminal/system/kernel.lua` |
 | `/system/ui.lua` | `sentinel/terminal/system/ui.lua` |
+| `/system/airlock_client.lua` | `sentinel/terminal/system/airlock_client.lua`（气闸终端用，见第 14 节） |
+| `/system/airlock_ui.lua` | `sentinel/terminal/system/airlock_ui.lua`（气闸终端用，见第 14 节） |
+
+上表中除 `/auth/psk.txt` 与 `/auth/terminal_id.txt` 之外的 14 个客户端文件已打包进认证
+服务器的 `/auth/client_bundle.lua`。控制台执行 `4. Write Client + Key to Disk` 时，会把
+它们和该终端的 `/auth/psk.txt`、`/auth/terminal_id.txt` 一起写到软盘；新终端运行软盘上的
+`install.lua` 即可一次得到完整的 2.3 部署。
 
 运行时生成：`/audit_queue/<nonce>.evt`（审计队列）、`/lock.flag`（自检失败时）、
 `/anti.txt`（退出 CraftOS 的两阶段标记）。客户端不部署 `/auth/users.db` 与
@@ -251,7 +265,7 @@ User: <name> (root)
   Change Role 的提示是 `Role (admin/operator/user/guest): `，直接回车默认 `guest`。
   规则见第 11 节。
 - `5. Manage Terminal Keys` 的子菜单是 `1. List`、`2. Add / Show Key`、`3. Remove`、
-  `4. Write Key to Disk`、`0. Back`。给终端登记时选 `2`，输入 `Terminal ID: `，输出形如：
+  `4. Write Client + Key to Disk`、`0. Back`。给终端登记时选 `2`，输入 `Terminal ID: `，输出形如：
 
   ```
   Terminal ID: <id>
@@ -265,25 +279,58 @@ User: <name> (root)
   同一个 ID 再次执行 Add 会返回原来的密钥（不会换新）。`3. Remove` 需要输入字面量
   `yes` 确认。终端 ID 允许空格，不允许 `|` 与控制字符，最长 64 字符。
 
-- `4. Write Key to Disk` 把某个已登记终端的密钥写到**驱动器的软盘**上，用来免除手抄：
-  CC 屏幕不能拖拽选择，而密钥是 32 位随机字符。选它、输入 `Terminal ID: `，控制台会把
-  该终端的密钥写成 `<挂载点>/psk.txt`、把 ID 写成 `<挂载点>/terminal_id.txt`
-  （挂载点取自驱动器外设的 `getMountPath`，通常就是 `/disk`；多台驱动器按名字排序取第一台，
-  与审计服务器选盘规则一致），然后提示：
+- `4. Write Client + Key to Disk` 把某个已登记终端的**客户端程序 + 密钥**整套写到
+  **驱动器的软盘**上，用来免除手抄和新机器逐个放文件：CC 屏幕不能拖拽选择，而密钥是
+  32 位随机字符。选它、输入 `Terminal ID: `，控制台先把认证服务器里打包好的客户端
+  （`/auth/client_bundle.lua`，14 个文件，见 2.3）按终端部署布局写到软盘，再写入
+  `install.lua`、该终端的 `/auth/psk.txt` 与 `/auth/terminal_id.txt`（挂载点取自驱动器
+  外设的 `getMountPath`，通常就是 `/disk`；多台驱动器按名字排序取第一台，与审计服务器
+  选盘规则一致）。软盘内容就是一台新终端的完整根文件系统镜像：
 
   ```
-  [OK] Wrote key for <id> to:
-    /disk/psk.txt
-    /disk/terminal_id.txt
-
-  On that terminal, before /startup.lua is installed:
-    copy /disk/psk.txt /auth/psk.txt
-    copy /disk/terminal_id.txt /auth/terminal_id.txt
+  /disk/install.lua
+  /disk/startup.lua
+  /disk/sha256.lua
+  /disk/auth/login.lua
+  /disk/auth/login_client.lua
+  /disk/auth/psk.lua
+  /disk/auth/psk.txt
+  /disk/auth/role_policy.lua
+  /disk/auth/session.lua
+  /disk/auth/terminal_id.txt
+  /disk/system/audit.lua
+  /disk/system/kernel.lua
+  /disk/system/netcheck.lua
+  /disk/system/sandbox.lua
+  /disk/system/ui.lua
   ```
 
-  没有驱动器、盘没插好或 ID 未登记时会打印 `[Error] ...` 并且**不写任何文件**；写盘失败
-  （写保护）报 `cannot write to <挂载点> (write protected?)`。终端侧只需两条 `copy`，
-  顺序仍是先放 `/auth/psk.txt` 与 `/auth/terminal_id.txt`，最后再装 `/startup.lua`。
+  控制台提示：
+
+  ```
+  [OK] Wrote client + key for <id> to:
+    /disk/install.lua
+    /disk/auth/psk.txt
+    /disk/auth/terminal_id.txt
+    (14 client files + installer)
+
+  On the new terminal, with this floppy in a drive:
+    disk/install
+  Then reboot it to start Sentinel.
+  ```
+
+  新机器首次安装：把软盘插进终端驱动器，开机进入 CraftOS shell，执行 `disk/install`
+  （只接一块驱动器时挂载点就是 `/disk`；其他挂载点用对应路径）。安装器先检查 16 个文件
+  在软盘上是否齐全，然后只把这 14 个客户端文件和 `auth/psk.txt`、`auth/terminal_id.txt`
+  复制到终端根目录（覆盖同名文件；不复制 `install.lua` 本身，也不读取/复制软盘上其他
+  文件）。全部成功后打印 `[OK] Installed Sentinel terminal (16 files)` 与
+  `Terminal ID: <id>`，重启终端即可直接进入 Sentinel。软盘上缺文件时打印
+  `[Error] incomplete Sentinel install disk: missing <path>` 并且不写目标机。
+
+  没有驱动器、盘没插好、ID 未登记或 `/auth/client_bundle.lua` 不可加载时会打印
+  `[Error] ...` 并且**不写任何文件**；写盘失败（写保护/空间不足）报
+  `cannot write to <挂载点> (write protected?)`。旧版写在软盘根目录的 `psk.txt` /
+  `terminal_id.txt` 不再使用也不再生成，安装器只认 `auth/` 下的两份。
 
 - `6. Exit to Shell` 是防退出机制**唯一放行**的出口，只对 root 开放：进入控制台本就要求
   root，选项里还会再判一次 `role_policy.allows(role, "root")`。选中后先说明后果（会停止
@@ -918,7 +965,7 @@ stage-1 改造后只有一种终端部署：必须连接认证服务器的客户
 | 仓库文件 | 部署路径 | 所属机器 | 作用 |
 |---|---|---|---|
 | `sentinel/common/sha256.lua` | `/sha256.lua` | 全部 | 纯 Lua SHA-256，`hash(s)` |
-| `sentinel/common/role_policy.lua` | `/auth/role_policy.lua` | 认证服务器/审计服务器/客户端终端 | 角色规范化、权重与 `allows`（审计服务器用于交叉校验） |
+| `sentinel/common/role_policy.lua` | `/auth/role_policy.lua` | 认证服务器/审计服务器/客户端终端/气闸控制器 | 角色规范化、权重与 `allows` |
 | `sentinel/terminal/startup.lua` | `/startup.lua` | 客户端终端 | 启动、沙箱、自检、anti 两阶段 |
 | `sentinel/terminal/auth/login.lua` | `/auth/login.lua` | 客户端终端 | 始终加载 login_client（登录/复核/开门请求） |
 | `sentinel/terminal/auth/login_client.lua` | `/auth/login_client.lua` | 客户端终端 | 网络挑战-响应、角色校验、`open_request` |
@@ -932,17 +979,26 @@ stage-1 改造后只有一种终端部署：必须连接认证服务器的客户
 | `sentinel/terminal/system/audit.lua` | `/system/audit.lua` | 客户端终端 | 审计队列（含 role）、重发、ack 删除 |
 | `sentinel/terminal/system/kernel.lua` | `/system/kernel.lua` | 客户端终端 | 登录/菜单循环与审计循环 |
 | `sentinel/terminal/system/ui.lua` | `/system/ui.lua` | 客户端终端 | 菜单、开门请求、退出（无账号管理） |
+| `sentinel/terminal/system/airlock_client.lua` | `/system/airlock_client.lua` | 气闸终端 | 气闸请求签名、发送、回包验签（频道 3） |
+| `sentinel/terminal/system/airlock_ui.lua` | `/system/airlock_ui.lua` | 气闸终端 | 气闸操作菜单与 `AIRLOCK_*` 审计 |
 | `sentinel/setup_root.lua` | `/setup_root.lua`（临时） | 认证服务器 | 一次性创建 root |
 | `sentinel/auth_server/startup.lua` | `/startup.lua` | 认证服务器 | 服务 + 控制台并行启动 |
-| `sentinel/auth_server/auth/server_crypto.lua` | `/auth/server_crypto.lua` | 认证/审计服务器 | 服务器侧签名与验签 |
-| `sentinel/auth_server/auth/terminal_keys.lua` | `/auth/terminal_keys.lua` | 认证/审计服务器 | 终端密钥库读写 |
+| `sentinel/auth_server/auth/server_crypto.lua` | `/auth/server_crypto.lua` | 认证/审计/气闸控制器 | 服务器侧签名与验签 |
+| `sentinel/auth_server/auth/terminal_keys.lua` | `/auth/terminal_keys.lua` | 认证/审计/气闸控制器 | 终端密钥库读写 |
+| `sentinel/auth_server/auth/client_bundle.lua` | `/auth/client_bundle.lua` | 认证服务器 | 生成的客户端安装包（14 个客户端文件 + 软盘安装器），写盘用 |
 | `sentinel/auth_server/system/auth_server.lua` | `/system/auth_server.lua` | 认证服务器 | 心跳、取盐、认证、`open_request` 与门禁红石 |
 | `sentinel/auth_server/system/user_admin.lua` | `/system/user_admin.lua` | 认证服务器 | 根控制台 |
 | `sentinel/audit_server/startup.lua` | `/startup.lua` | 审计服务器 | 加载并运行审计服务器 |
 | `sentinel/audit_server/auth/audit_config.lua` | `/auth/audit_config.lua` | 审计服务器 | 审计配置 |
 | `sentinel/audit_server/system/audit_server.lua` | `/system/audit_server.lua` | 审计服务器 | 验签、角色交叉校验、日志、归档、换盘 |
+| `sentinel/airlock/controller/startup.lua` | `/startup.lua` | 气闸控制器 | 控制器启动 |
+| `sentinel/airlock/controller/auth/airlock_config.lua` | `/auth/airlock_config.lua` | 气闸控制器 | 三终端站点映射、红石侧、时序、角色门槛 |
+| `sentinel/airlock/controller/system/airlock_state.lua` | `/system/airlock_state.lua` | 气闸控制器 | 双门互锁与进出循环纯状态机 |
+| `sentinel/airlock/controller/system/airlock_controller.lua` | `/system/airlock_controller.lua` | 气闸控制器 | 验签、角色/重放复核、红石输出与循环驱动 |
 
 部署时不需要附带测试文件；`sentinel/tests/`（`run.lua`、`run-tests.ps1`）只存在于仓库里。
+`sentinel/tools/build_client_bundle.ps1`（生成脚本）与 `sentinel/tools/disk_install.lua`
+（软盘安装器模板）也只留在仓库：生成结果已包含在 `sentinel/auth_server/auth/client_bundle.lua` 中。
 审计服务器还需要两份部署输入：从认证服务器复制的 `/auth/users.db` 快照（角色交叉校验）
 和 `/auth/role_policy.lua`；它们由认证服务器运行时生成/共享，不在仓库文件清单里。
 
@@ -951,29 +1007,175 @@ stage-1 改造后只有一种终端部署：必须连接认证服务器的客户
 1. 把 `sentinel/common/sha256.lua` 复制成每台机器根目录的 `/sha256.lua`，把
    `sentinel/common/role_policy.lua` 复制成认证服务器与客户端终端的
    `/auth/role_policy.lua`。
-2. 认证服务器：按 2.1 放好 8 个文件（含 `role_policy.lua`），重启，确认横幅里的
+2. 认证服务器：按 2.1 放好 9 个文件（含 `role_policy.lua` 与打包好的 `client_bundle.lua`），重启，确认横幅里的
    `Protocol:  secure_auth_v5` 与服务 ID。
 3. 认证服务器：把 `setup_root.lua` 临时放到根目录运行一次，创建 root，然后删除。
 4. 认证服务器：用 root 登录控制台，`5. Manage Terminal Keys` → `2. Add / Show Key`，
-   登记每台终端，记下 ID 与 Key。
-5. 终端：把 ID 写进 `/auth/terminal_id.txt`，把 Key 写进 `/auth/psk.txt`，按 2.3 放好
-   其余文件（含 `role_policy.lua`）。
-6. 审计服务器：按 2.2 放好文件，**从认证服务器复制 `/auth/terminal_keys.db` 与
+   登记每台终端，记下 ID。
+5. 认证服务器：把软盘插进驱动器，`5. Manage Terminal Keys` → `4. Write Client + Key to Disk`，
+   输入刚登记的 Terminal ID；控制台把完整客户端与 `/auth/psk.txt`、`/auth/terminal_id.txt`
+   一起写入软盘（也可继续手动按 2.3 放文件并写入 ID 与 Key）。
+6. 新终端：插入该软盘，在 CraftOS shell 运行 `disk/install`，重启后客户端 14 个文件与
+   密钥已就位，应通过 3 秒自检并出现 Sentinel 登录界面。
+7. 审计服务器：按 2.2 放好文件，**从认证服务器复制 `/auth/terminal_keys.db` 与
    `/auth/users.db`**，并放入 `/auth/role_policy.lua`，按现场修改
    `/auth/audit_config.lua`（`protocol` 保持 `secure_auth_v5`），重启，确认 `Ready.` 与
    频道 2。
-7. 接好红石：认证服务器**左侧**接门禁/金库机构，审计服务器 `back` 接换盘机构；终端不接
+8. 接好红石：认证服务器**左侧**接门禁/金库机构，审计服务器 `back` 接换盘机构；终端不接
    门禁红石。插好软盘，确认 `/disk*` 出现。
-8. 开机一台终端：应通过 3 秒自检并出现登录界面；登录后确认审计服务器写入了带
+9. 在一台终端登录后确认审计服务器写入了带
    `ROLE=<role>` 的 `LOGIN_SUCCESS` 日志行与正确的哈希链。
-9. 用 root（或 operator/admin）在终端测试一次 `Open Vault`（由认证服务器脉冲 1 秒），
+10. 用 root（或 operator/admin）在终端测试一次 `Open Vault`（由认证服务器脉冲 1 秒），
    再用一个 user 账号确认会被拒绝并回到登录；顺带测 `Exit to CraftOS`（两次重启后落到
    shell，再重启回到登录）。权限收回闭环：先在认证服务器把一个已登录 operator 改成
    user，再让该终端点 `Open Vault`——应弹出 `[!] Permission denied`，关闭后直接回到
    登录界面（不是回到菜单）。
-10. 备份 `/auth/users.db`、`/auth/terminal_keys.db`、`/auth/server_id` 与
+11. 备份 `/auth/users.db`、`/auth/terminal_keys.db`、`/auth/server_id` 与
     `/logs/chain.state`；终端密钥库变更后重新同步到审计服务器。角色修改由认证服务器
     实时读取，不需要重启终端。
+
+## 14. 气闸（Airlock，三终端）
+
+气闸是一套**双门互锁**系统：外门（outer）与内门（inner）永远不能同时打开。每个气闸由一个
+独立的气闸控制器电脑和三个标准 Sentinel 终端组成。**同一有线网络上可以挂多个气闸**：
+每个气闸的控制器用唯一的 `airlock_id`（如 `A1`、`A2`）标识，只处理携带自己 `airlock_id`
+的请求；各气闸的终端 ID 在 Sentinel 认证服务器上分别登记，互不共用即可。
+
+| 位置 | `/auth/airlock_terminal.lua` 的 `station` | 可用操作 |
+|---|---|---|
+| 外部控制 1 | `OUTER_A` | 外门开/关、`Start Entry Cycle`（进入循环）、`Abort`、`Status` |
+| 外部控制 2 | `OUTER_B` | 同 `OUTER_A`（第二个外部控制点，互为备份） |
+| 内部控制 | `INNER` | 内门开/关、外门开/关、`Start Exit Cycle`（退出循环）、`Start Entry Cycle`、`Abort`、`Status` |
+
+三个终端照常通过 Sentinel 认证服务器登录（`LOGIN_SUCCESS`/`LOGIN_FAIL` 仍走原有审计），
+登录后菜单里多出 `Airlock Control (<airlock_id> / <站点>)`。控制请求在终端与本气闸控制器
+之间经有线 modem 传输（协议 `sentinel_airlock_v2`；频道默认 **3**，可每个气闸单独配置，
+也可所有气闸共用频道 3 由 `airlock_id` 过滤）；终端用 PSK 签名，控制器用
+`/auth/terminal_keys.db` 验签并用本地 `/auth/users.db` 快照复核角色。默认要求
+按动作分级：手动开/关门、`Abort`、`Status` 需 `operator` 及以上；自动进入/退出循环
+（`Start Entry Cycle` / `Start Exit Cycle`）需 **`admin` 及以上**（`root` 也满足）。
+角色层级沿用 Sentinel：`root > admin > operator > user`（`guest` 等价 `user`）。
+
+### 14.1 气闸控制器部署
+
+控制器是一台单独的 CraftOS 电脑，需要一只有线 modem 和两侧红石输出（默认
+`outer_side="right"`、`inner_side="left"`，输出 15 表示开门、0 表示关门）。部署映射：
+
+| 游戏内路径 | 仓库来源 |
+|---|---|
+| `/sha256.lua` | `sentinel/common/sha256.lua` |
+| `/startup.lua` | `sentinel/airlock/controller/startup.lua` |
+| `/auth/server_crypto.lua` | `sentinel/auth_server/auth/server_crypto.lua` |
+| `/auth/terminal_keys.lua` | `sentinel/auth_server/auth/terminal_keys.lua` |
+| `/auth/terminal_keys.db` | 从认证服务器复制（加入三台气闸终端后必须重新复制） |
+| `/auth/users.db` | 从认证服务器复制（角色复核快照，必须保持同步） |
+| `/auth/role_policy.lua` | `sentinel/common/role_policy.lua` |
+| `/auth/airlock_config.lua` | `sentinel/airlock/controller/auth/airlock_config.lua`（按现场修改） |
+| `/system/airlock_state.lua` | `sentinel/airlock/controller/system/airlock_state.lua` |
+| `/system/airlock_controller.lua` | `sentinel/airlock/controller/system/airlock_controller.lua` |
+
+`airlock_config.lua` 的关键配置：
+
+- `airlock_id`：本气闸的唯一 ID（字母/数字/下划线/连字符），例如气闸 1 为 `"A1"`、气闸 2 为 `"A2"`。同一网络上的不同气闸控制器必须用不同的 `airlock_id`。
+- `channel`：默认 `3`。可以多个气闸共用 3（每个控制器只认自己的 `airlock_id`），也可分别设成不同频道（如 3、4、5）减少无关流量；**频道 1/2 已被 Sentinel 认证/审计占用**，不要使用。
+- `stations`：只列**本气闸这三台终端**的真实 Terminal ID 到 `OUTER_A`、`OUTER_B`、`INNER` 的映射。ID 就是认证服务器根控制台 `2. Add / Show Key` 登记、并写入各终端 `/auth/terminal_id.txt` 的同一串文本；不同气闸不能复用同一个终端 ID。
+- `outer_side` / `inner_side`：本控制器电脑上的外门/内门红石侧；每个气闸控制器各接各的门，互不共享红石侧。
+- `require_role`：未在 `permissions` 中列出的动作使用的回退最低角色，默认 `"operator"`。
+- `permissions`：**按动作配置最低角色**（权限分组/门槛）。键是动作名，值是 `user`/`operator`/`admin`/`root` 之一，高角色自动满足低要求。默认：
+
+  ```lua
+  require_role = "operator",
+  permissions = {
+      open_outer = "operator",
+      close_outer = "operator",
+      open_inner = "operator",
+      close_inner = "operator",
+      cycle_in = "admin",     -- 至少 admin 才能启动进入循环
+      cycle_out = "admin",    -- 至少 admin 才能启动退出循环
+      abort = "operator",
+      status = "operator",
+  },
+  ```
+
+  例如希望“只有 root 能启动退出循环、admin 能启动进入循环、operator 能手动开关门”，改成
+  `cycle_out = "root"`、`cycle_in = "admin"`、其余 `"operator"` 即可；这是每个气闸控制器
+  自己的配置，不同气闸可以有不同的权限表。**该表只在控制器上生效并作为唯一权威**，
+  终端不需要复制权限表。
+- `outer_hold_ms`、`inner_hold_ms`、`equalize_ms`、`nonce_window_ms`：循环时序与重放窗口。
+
+多个气闸各自需要一份控制器部署、各自一份 `/auth/terminal_keys.db` 与 `/auth/users.db` 快照
+（内容相同，都是整张全局表：控制器验签时要用到自己那三个终端的密钥）。
+
+### 14.2 气闸终端部署
+
+三台终端按 2.3 部署标准 Sentinel 客户端（可用控制台 `4. Write Client + Key to Disk`
+写入的软盘安装，自动包含 `/system/airlock_client.lua` 与 `/system/airlock_ui.lua`），
+然后：
+
+1. 三台终端各自拥有不同的 Terminal ID 和 PSK（在认证服务器根控制台分别登记）。
+2. 在三台终端分别创建 `/auth/airlock_terminal.lua`，绑定到所属气闸、站点和频道，例如气闸 `A1`：
+
+   ```lua
+   -- OUTER_A 终端
+   return { airlock_id = "A1", station = "OUTER_A", channel = 3 }
+
+   -- OUTER_B 终端
+   return { airlock_id = "A1", station = "OUTER_B", channel = 3 }
+
+   -- INNER 终端
+   return { airlock_id = "A1", station = "INNER", channel = 3 }
+   ```
+
+   气闸 `A2` 的三台终端写 `airlock_id = "A2"`；若 A2 控制器改用 `channel = 4`，A2 的三台
+   终端也写 `channel = 4`。`airlock_id` 与频道必须和本气闸控制器一致。
+3. 重启三台终端并登录；未配置该文件的普通 Sentinel 终端菜单保持不变。
+
+### 14.3 控制与动作
+
+- 手动 `Open Outer Door` 只在 `inner_open == false` 时允许；手动 `Open Inner Door` 只在
+  `outer_open == false` 时允许。另一扇门开着时请求会被互锁拒绝（`interlock_outer_open`
+  或 `interlock_inner_open`），不会产生冲突输出。
+- `Start Entry Cycle`（外部两终端或内部控制）：两门关闭时启动 —— 外门开并保持
+  `outer_hold_ms`（默认 4000 ms）→ 关外门、两门关闭并均衡 `equalize_ms`（默认 1500 ms）
+  → 内门开并保持 `inner_hold_ms`（默认 4000 ms）→ 关内门回到 `idle`。
+- `Start Exit Cycle`（内部控制）：内门开保持 `inner_hold_ms` → 关内门均衡 `equalize_ms`
+  → 外门开保持 `outer_hold_ms` → 关外门回到 `idle`。
+- 循环运行期间（`busy`）除 `abort`/`status` 外的请求一律返回 `busy`。
+  `Abort / Close Both` 立即把两个红石输出拉回 0 并取消循环。
+- 控制器每次请求都校验：协议/类型、`airlock_id` 是否等于本控制器的 `airlock_id`（不相等直接静默丢弃，不回复）、终端是否在 `stations` 内、PSK 签名、nonce 防重放
+   （默认 15000 ms 窗口）、`/auth/users.db` 中的真实角色是否等于声明角色，并检查该真实
+  角色是否达到 `permissions[action]`（未列出则回退 `require_role`）的门槛。角色合法但
+  级别不够时返回 `insufficient_role`，不改变任何输出也不销毁终端会话；角色与快照不符
+  或被删除时仍返回 `role`，终端销毁会话。未知终端不回复；验签失败或重放不回复。终端侧同样只接受
+  `airlock_id`、`terminal_id`、nonce 和站点都匹配且签名有效的回包。
+
+### 14.4 审计
+
+三台终端就是审计事件的发送者：每次控制动作（成功或拒绝）都调用 Sentinel 的
+`/system/audit.lua`，用该终端自己的 PSK 签名，经频道 2 发送给**原有审计服务器**并等待
+`audit_ack`；审计服务器不需要改协议或重启配置，日志格式照旧为
+  `TERMINAL=<终端ID> USER=<用户名> ROLE=<角色> ACTION=<动作>`，其中 `TERMINAL` 能区分是
+  哪一个外部控制终端还是内部控制终端，`ACTION` 前缀自带 `airlock_id`，在多个气闸共用同一
+  审计服务器时可以直接按气闸筛选。
+
+- 成功动作：`AIRLOCK_<airlock_id>_<动作>`，例如气闸 `A1`：
+  `AIRLOCK_A1_OPEN_OUTER`、`AIRLOCK_A1_CLOSE_OUTER`、`AIRLOCK_A1_OPEN_INNER`、
+  `AIRLOCK_A1_CLOSE_INNER`、`AIRLOCK_A1_CYCLE_IN`、`AIRLOCK_A1_CYCLE_OUT`、`AIRLOCK_A1_ABORT`。
+- 拒绝动作：`AIRLOCK_<airlock_id>_<动作>_DENIED_<原因>`，例如
+  `AIRLOCK_A1_OPEN_INNER_DENIED_INTERLOCK_OUTER_OPEN`、
+  `AIRLOCK_A1_CYCLE_IN_DENIED_BUSY`、`AIRLOCK_A1_CYCLE_IN_DENIED_INSUFFICIENT_ROLE`、
+  `AIRLOCK_A1_OPEN_OUTER_DENIED_ROLE`、
+  `AIRLOCK_A1_OPEN_OUTER_DENIED_TIMEOUT`。`airlock_id` 中的 `-` 等字符在审计动作里会规范化为 `_`。
+- `Status` 只是只读查询，不写审计；控制器侧角色复核拒绝时，终端审计使用空角色
+  “未签发角色”哨兵记录拒绝告警，避免过期角色声明被审计服务器反复丢弃而卡住队列。
+- 控制器的 `/auth/users.db` 是快照：在认证服务器增删用户或修改角色后，应重新复制到
+  控制器和审计服务器；否则控制器会按旧快照拒绝或放行（审计服务器也会按自身快照复核）。
+
+离线测试 `tests/run-tests.ps1` 已覆盖：互锁、进入/退出自动循环时序、abort、按动作角色
+门槛（operator 启动循环被拒为 `insufficient_role` 且无输出；admin 可启动）、权限与站点
+限制、伪造角色、未知终端、nonce 重放、签名错误、红石输出电平、**同一频道 3 上两个气闸
+（A1/A2）的请求与红石输出隔离**，以及三终端通过 `/system/audit.lua` 写入的
+`AIRLOCK_<id>_*` 事件签名与审计服务器可验证性。
 
 ## 许可证
 

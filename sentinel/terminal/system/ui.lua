@@ -6,6 +6,30 @@ local token, session, sandbox, auth = ...
 
 local rolePolicy = dofile("/auth/role_policy.lua")
 
+-- Optional airlock station: present only on terminals the operator configured
+-- with /auth/airlock_terminal.lua as an airlock control panel. Ordinary
+-- Sentinel terminals do not have this file and keep their original menu.
+local function readAirlockStation()
+    local ok, cfg = pcall(dofile, "/auth/airlock_terminal.lua")
+    if not ok or type(cfg) ~= "table" then return nil end
+    if type(cfg.airlock_id) ~= "string" or cfg.airlock_id == "" then return nil end
+    if type(cfg.station) ~= "string" then return nil end
+    local station = cfg.station:upper()
+    if station ~= "OUTER_A" and station ~= "OUTER_B" and station ~= "INNER" then
+        return nil
+    end
+    return station
+end
+
+local airlockStation = readAirlockStation()
+local airlockUi = nil
+if airlockStation then
+    local ok, module = pcall(dofile, "/system/airlock_ui.lua")
+    if ok and type(module) == "table" and type(module.run) == "function" then
+        airlockUi = module
+    end
+end
+
 local function showHeader(user)
     term.clear()
     term.setCursorPos(1, 1)
@@ -24,6 +48,9 @@ end
 -- legacy branch keeps an Add/Delete/Change Role menu alive for old deployments.
 local function buildMenu(user)
     local items = { { id = "vault", label = "Open Vault" } }
+    if airlockStation and rolePolicy.allows(user.role, "operator") then
+        items[#items + 1] = { id = "airlock", label = "Airlock Control (" .. airlockStation .. ")" }
+    end
     if rolePolicy.allows(user.role, "root") then
         items[#items + 1] = { id = "exit", label = "Exit to CraftOS" }
     end
@@ -145,6 +172,13 @@ while true do
         local result = nil
         if item.id == "vault" then
             result = openVault(user, token)
+        elseif item.id == "airlock" then
+            if airlockUi then
+                result = airlockUi.run(user, token, session)
+            else
+                print("[Error] airlock UI is not loadable.")
+                sleep(2)
+            end
         elseif item.id == "exit" then
             result = exitToCraftOS(user)
         elseif item.id == "logout" then

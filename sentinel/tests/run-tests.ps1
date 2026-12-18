@@ -47,17 +47,27 @@ $copies = [ordered]@{
     'terminal\auth\psk.lua'            = 'auth\psk.lua'
     'terminal\auth\login.lua'          = 'auth\login.lua'
     'terminal\auth\login_client.lua'   = 'auth\login_client.lua'
+    'terminal\auth\session.lua'        = 'auth\session.lua'
+    'terminal\system\airlock_client.lua' = 'system\airlock_client.lua'
+    'terminal\system\airlock_ui.lua'   = 'system\airlock_ui.lua'
+    'airlock\controller\auth\airlock_config.lua' = 'auth\airlock_config.lua'
+    'airlock\controller\system\airlock_state.lua' = 'system\airlock_state.lua'
+    'airlock\controller\system\airlock_controller.lua' = 'system\airlock_controller.lua'
+    'airlock\controller\startup.lua'   = 'tests\airlock_startup.lua'
     'auth_server\auth\server_crypto.lua' = 'auth\server_crypto.lua'
     'auth_server\auth\terminal_keys.lua' = 'auth\terminal_keys.lua'
+    'auth_server\auth\client_bundle.lua' = 'auth\client_bundle.lua'
     'audit_server\auth\audit_config.lua' = 'auth\audit_config.lua'
     'auth_server\system\auth_server.lua' = 'system\auth_server.lua'
     'auth_server\system\user_admin.lua'  = 'system\user_admin.lua'
     'auth_server\startup.lua'          = 'tests\auth_startup.lua'
     'audit_server\system\audit_server.lua' = 'system\audit_server.lua'
+    'terminal\startup.lua'             = 'tests\expected_startup.lua'
     'terminal\system\audit.lua'        = 'system\audit.lua'
     'terminal\system\netcheck.lua'     = 'system\netcheck.lua'
     'terminal\system\ui.lua'           = 'system\ui.lua'
     'terminal\system\kernel.lua'       = 'system\kernel.lua'
+    'terminal\system\sandbox.lua'      = 'system\sandbox.lua'
     'tests\run.lua'                    = 'tests\run.lua'
     'tests\startup.lua'                = 'startup.lua'
 }
@@ -119,6 +129,16 @@ $failCount = [int]([regex]::Match($failLine, '\d+').Value)
 $staticProblems = @()
 if ($v4Hits.Count -gt 0) {
     $staticProblems += "secure_auth_v4 remains in: " + (($v4Hits | ForEach-Object { $_.Path }) -join ', ')
+}
+# The auth server ships a generated copy of the terminal client. Regenerate it
+# with tools\build_client_bundle.ps1 after touching any client source.
+try {
+    $bundleCheck = (& (Join-Path $root 'tools\build_client_bundle.ps1') -Check | Out-String).Trim()
+    if ($bundleCheck -notmatch 'up to date') {
+        $staticProblems += "client bundle check failed: $bundleCheck"
+    }
+} catch {
+    $staticProblems += "client bundle is not fresh: " + $_.Exception.Message
 }
 
 $verdict = 'FAIL'
