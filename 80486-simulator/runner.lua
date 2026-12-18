@@ -147,9 +147,23 @@ Runner.DEFAULT_PROTECT_END   = 0xFFFFF
 Runner.DEFAULT_MAX_SECTORS_PER_READ = Disk.MAX_SECTORS_PER_READ or 128
 Runner.DEFAULT_WATCHDOG_MAX_TICK    = -1
 
+-- Upper bound on the CraftOS events one zero-delay yield may hold on to.
+-- A burst larger than this is left in the real event queue instead of being
+-- buffered in Lua memory, so no burst can stall the yield.
+local SLEEP_EVENT_CACHE_MAX = 64
+
 local function is_integer(value)
     return type(value) == "number" and value % 1 == 0
 end
+
+-- Captures a variable-length CraftOS event argument list (Lua 5.1 has no
+-- table.pack).  The runner needs it to hand events back to CraftOS unchanged.
+local function pack_args(...)
+    return {n = select("#", ...), ...}
+end
+
+-- CraftOS Lua 5.1 exposes unpack(); newer hosts may move it to table.unpack.
+local unpack_args = table.unpack or unpack
 
 ---------------------------------------------------------------------------
 -- Configuration handling
@@ -731,13 +745,76 @@ function Runner.new(opts)
 
     -- Every yield must first move already-queued CraftOS key/char events into
     -- the BIOS keyboard buffer: os.sleep(0) discards non-timer events, so a
-    -- key typed between yields would otherwise be lost forever.  The required
-    -- sleep call itself is kept unchanged underneath.
+    -- key typed between yields would otherwise be lost forever.
+    --
+    -- Why the pump alone is not enough (measured on CraftOS-PC 2.8.3):
+    --   * the pump only sees what is queued BEFORE the yield starts;
+    --   * os.sleep(0) then waits for its own zero-delay timer with a filtered
+    --     pullEvent, so every event that arrives during that wait is dropped.
+    --     In CraftOS-PC the wait costs ~1 ms (one computer loop iteration) and
+    --     in Minecraft's CraftOS it costs a full 50 ms tick, while the CPU
+    --     yields every 200 instructions: the window is a third of the wall
+    --     clock on the PC and nearly all of it in game.  A key pressed in that
+    --     window never reaches INT 16h, which is exactly the "keys do nothing"
+    --     symptom.
+    -- So the zero-delay wait is performed here instead of inside os.sleep:
+    -- the yield is still one CraftOS zero-delay timer per call (the guest
+    -- keeps giving control back every slice and every 200 instructions), but
+    -- every other event that arrives in the meantime is cached and re-queued
+    -- in arrival order once the timer fires.  The next pump (or INT 16h AH=01's
+    -- refill) then consumes it normally, so nothing has to be pushed into the
+    -- keyboard buffer from here and terminate is handed back untouched.
     local base_sleep = sleep
-    local function sleep_with_events(seconds)
+    local osapi = rawget(_G, "os")
+    local can_preserve = opts.sleep == nil
+        and type(osapi) == "table"
+        and type(osapi.startTimer) == "function"
+        and type(osapi.pullEventRaw) == "function"
+        and type(osapi.queueEvent) == "function"
+        and unpack_args ~= nil
+
+    local function pump_keyboard()
         if bios ~= nil and type(bios.pump_events) == "function" then
             bios:pump_events()
         end
+    end
+
+    -- One yield that loses nothing: wait for a private zero-delay timer with
+    -- the raw pull (no event filter), cache everything else in arrival order,
+    -- then put it back.  Bounded by SLEEP_EVENT_CACHE_MAX; a longer burst is
+    -- left in the real queue, which still holds the events because only a
+    -- filtered pull can destroy them and there is none left in this path.
+    -- The cached events keep their own order, but they are handed back behind
+    -- whatever CraftOS queued while this yield ran (the ordinary re-queue
+    -- trade-off; nothing is reordered relative to itself and nothing is lost).
+    local function yield_preserving_events()
+        local timer = osapi.startTimer(0)
+        local cached = {}
+        local cached_count = 0
+        while cached_count < SLEEP_EVENT_CACHE_MAX do
+            local args = pack_args(osapi.pullEventRaw())
+            if args[1] == "timer" and args[2] == timer then
+                break
+            end
+            cached_count = cached_count + 1
+            cached[cached_count] = args
+        end
+        for i = 1, cached_count do
+            local args = cached[i]
+            osapi.queueEvent(args[1], unpack_args(args, 2, args.n))
+        end
+    end
+
+    local function sleep_with_events(seconds)
+        pump_keyboard()
+        if seconds == 0 and can_preserve then
+            yield_preserving_events()
+            return
+        end
+        -- A real (non-zero) wait keeps the original CraftOS call: a long
+        -- suspension may outlive the run, and the CPU only ever asks for 0.
+        -- An injected sleep function keeps the original path too, so callers
+        -- that count yields still see exactly one call per yield.
         base_sleep(seconds)
     end
 

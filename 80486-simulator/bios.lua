@@ -70,7 +70,10 @@
 --   00/10 blocking read: waits for a keystroke (internal buffer first, then
 --        the keyboard source) and returns AL = ASCII, AH = scan code
 --   01/11 non-blocking read: ZF = 1 and the buffer untouched when no key is
---        pending; otherwise ZF = 0 and AX = (scan << 8) | ASCII, key kept
+--        pending; otherwise ZF = 0 and AX = (scan << 8) | ASCII, key kept.
+--        With no injected keyboard source this function also pumps the
+--        CraftOS event queue into the buffer, so a guest that polls AH=01 in
+--        a tight loop sees a keystroke without waiting for the next CPU yield.
 --   02 read shift flags (no shift state is tracked yet, AL = 0)
 --   Keys can be injected with bios:push_key(scan, ascii) / push_char(ch).
 --   The default source reads CraftOS char/key events through os.pullEvent.
@@ -1265,11 +1268,15 @@ function Bios:clear_keyboard()
 end
 
 -- Non-blocking keyboard pump.  CraftOS delivers key/char events through the
--- event queue, but a plain os.sleep(0) discards non-timer events (the CPU's
--- mandatory 200-instruction yield calls exactly that).  The runner therefore
--- calls this just before each yield: events that are already queued are
--- translated into BIOS keyboard entries, so INT 16h AH=01 polling can see
--- DOS keystrokes.
+-- event queue, but a plain os.sleep(0) discards non-timer events.  The runner
+-- therefore calls this just before each yield (and INT 16h AH=01 calls it from
+-- its refill path), so events that are already queued are translated into BIOS
+-- keyboard entries and INT 16h polling can see DOS keystrokes.
+--
+-- Events that arrive DURING the yield cannot be seen here at all.  The runner's
+-- yield keeps them instead of letting os.sleep throw them away and re-queues
+-- them for the next pump; this function stays a pure "take what is queued now"
+-- step and never blocks past its own sentinel.
 --
 -- Details that matter:
 --   * os.pullEventRaw, not os.pullEvent: the filtered variant could hide
@@ -1382,19 +1389,38 @@ function Bios:_keyboard_pop()
     return entry
 end
 
--- Optional opportunistic refill used by the non-blocking function (AH=01).
+-- Opportunistic refill used by the non-blocking function (AH=01/11).  It is
+-- what makes INT 16h AH=01 an honest poll: it never blocks, and it reports a
+-- key only when one is really there.
+--
+-- Why it also has to pump: the buffer is filled by whoever owns the event
+-- source.  With no injected source the CraftOS queue is the keyboard, and the
+-- only other filling path is Bios:pump_events() on the CPU yield.  A guest
+-- that polls AH=01 in a tight loop therefore depends on the yield cadence for
+-- its latency, so this function pumps once itself and takes what is queued
+-- right now.  It is still non-blocking: pump_events() queues its own sentinel
+-- first, so it returns immediately on an empty queue.
 function Bios:_keyboard_refill()
     local kb = self.keyboard
-    if kb.poll == nil or kb.count >= kb.max then
+    if kb.count >= kb.max then
         return
     end
-    local ok, result = pcall(kb.poll, self)
-    if not ok then
-        error(result, 0)
+    if kb.poll ~= nil then
+        local ok, result = pcall(kb.poll, self)
+        if not ok then
+            error(result, 0)
+        end
+        if type(result) == "table" then
+            self:push_key(result.scan or 0, result.ascii or 0)
+        end
+        return
     end
-    if type(result) == "table" then
-        self:push_key(result.scan or 0, result.ascii or 0)
+    if kb.pull ~= nil then
+        -- An injected blocking source owns the keyboard: polling must not
+        -- consume it, or AH=01 would block.
+        return
     end
+    self:pump_events()
 end
 
 function Bios:_keyboard_next()
