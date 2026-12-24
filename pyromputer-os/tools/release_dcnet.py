@@ -131,7 +131,7 @@ Assets
 %s  %d bytes
 %s  %d bytes
 
-License: MIT (LICENSE in each zip).
+License: MITNC-1.0 (LICENSE in each zip).
 """ % (VERSION, VERSION, VERSION, FONT_PACK,
        project.name, project.stat().st_size,
        package.name, package.stat().st_size,

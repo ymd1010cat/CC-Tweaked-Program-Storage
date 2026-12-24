@@ -33,7 +33,7 @@
 |---|---|---|
 | sentinel / cardkey / pylib | `python tools/build_release.py --project sentinel` | `dist/release/sentinel-v2.0.0.zip` 等（cardkey 不含 `tests/`） |
 | pyroet-os | `python tools/build_release.py --project pyroet-os --out dist/release` | `dist/release/pyroet-os-v1.0.0.zip`（不含 `tests/`、`tools/`；含 `recovery/`、`DECISIONS.md`、`P6-design.md`、`install.set`） |
-| rpv1 | `pwsh -NoProfile -File rpv1/poc/build-dist.ps1` | `rpv1/dist/`（含 `LICENSE`、单文件 MIT 头部、`rpv-1.0.0.zip`） |
+| rpv1 | `pwsh -NoProfile -File rpv1/poc/build-dist.ps1` | `rpv1/dist/`（含 `LICENSE`、单文件 MITNC-1.0 头部、`rpv-1.0.0.zip`） |
 | pyromputer-os | `python pyromputer-os/tools/release.py --out dist/release` | 两个安装半、字体介质、`gnome` 包、`pkgserver`、`INSTALL.txt`、`SHA256SUMS.txt` |
 | dcnet | `python pyromputer-os/tools/release_dcnet.py` | `pyromputer-os/dist/release-dcnet/`（项目包、psh 包、worker 包、安装说明、`SHA256SUMS.txt`、`RELEASE.md`） |
 | pyromputer-os（无 craftos） | `python pyromputer-os/tools/release_no_craftos.py` | `pyromputer-os/dist/release-no-craftos/`（两个半、安装说明、`SHA256SUMS.txt`、`RELEASE.md`） |
@@ -48,4 +48,5 @@ CI 在 [`.github/workflows/release-builds.yml`](.github/workflows/release-builds
 
 ## 许可证
 
-本仓库以 **MIT** 许可证发布，详见 [`LICENSE`](LICENSE)。
+本仓库以 **MITNC-1.0**（MIT + NO CLAUDE License，源代码可用）发布，详见 [`LICENSE`](LICENSE)。
+第三方组件仍适用其各自的许可证。

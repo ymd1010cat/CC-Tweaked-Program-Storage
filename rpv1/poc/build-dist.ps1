@@ -11,7 +11,7 @@
 #   dist\rpv-bundle.lua         SINGLE-FILE build (drop one file on a computer)
 #   dist\install.lua            on-computer installer (dir/floppy or http source)
 #   dist\API.md dist\README.md
-#   dist\LICENSE                MIT license (copied from the repository root)
+#   dist\LICENSE                MITNC-1.0 license (copied from the repository root)
 #   dist\MANIFEST.txt           sha256 + crc32 + size for every shipped file
 #   dist\rpv-<version>.zip      the whole thing zipped
 param(
@@ -113,7 +113,7 @@ Write-Ascii (Join-Path $dist "rpv-bundle.lua") $sb.ToString()
 
 # ---- deployment readme -----------------------------------------------------
 # The here-string below still says "no license" on purpose: postprocess-dist.py
-# (run at the end of this script) replaces that paragraph with the MIT one and
+# (run at the end of this script) replaces that paragraph with the MITNC-1.0 one and
 # adds LICENSE to the file list, so this template stays the anchor it matches.
 
 $readme = @"
@@ -251,7 +251,7 @@ Remove-Item -Recurse -Force $staging
 
 # ---- license / manifest / zip post-processing ------------------------------
 # The tree and zip above are built without the license. postprocess-dist.py
-# adds LICENSE, prepends the MIT header, fixes the README, regenerates the
+# adds LICENSE, prepends the MITNC-1.0 header, fixes the README, regenerates the
 # manifest and rebuilds the zip, so one build produces the final artifacts.
 $python = Get-Command python -ErrorAction SilentlyContinue
 if ($python -and $python.CommandType -eq "Application") {
@@ -260,7 +260,7 @@ if ($python -and $python.CommandType -eq "Application") {
 } else {
     $launcher = Get-Command py -ErrorAction SilentlyContinue
     if (-not ($launcher -and $launcher.CommandType -eq "Application")) {
-        throw "python not found: install Python 3 and make 'python' or 'py' available on PATH. poc/postprocess-dist.py is required to add the MIT license to the build."
+        throw "python not found: install Python 3 and make 'python' or 'py' available on PATH. poc/postprocess-dist.py is required to add the MITNC-1.0 license to the build."
     }
     $pyExe = $launcher.Source
     $pyArgs = @("-3")

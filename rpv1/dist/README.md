@@ -70,10 +70,10 @@ fragmentation/reassembly and the stats surface, ending with
     examples/rpv-libtest.lua     library self-check (7 assertions)
     API.md                       public API reference (stable surface)
     MANIFEST.txt                 sha256 / crc32 / size for every file
-    LICENSE                      MIT license text
+    LICENSE                      MITNC-1.0 license text
 
-This package is distributed under the MIT License: see ``LICENSE`` in this
-release and the repository's LICENSE file.
+This package is distributed under the MITNC-1.0 (MIT + NO CLAUDE) License:
+see ``LICENSE`` in this release and the repository's LICENSE file.
     
 
 Public API and design notes live in `API.md`; the project's roadmap, wire format

@@ -23,7 +23,7 @@ WHY ONE TRACKED SCRIPT AND NOT THE OLD dist/build-ux/assemble.py
   deployment note and checksums. dist/ is still only the output location.
 
 WHAT THE ARCHIVES CARRY
-  Every zip carries the repository LICENSE (MIT) at its zip root. Each font
+  Every zip carries the repository LICENSE (MITNC-1.0) at its zip root. Each font
   partN/ carries THIRD_PARTY_LICENSES (SIL OFL 1.1, copied here because
   tools/fontdisk.py does not ship it), and the gnome package carries it inside
   gnome/ and repo/gnome/ in the package server archive.
@@ -115,7 +115,7 @@ RUNNING IT
   the package name; the version is read from its manifest).
 
 LICENSES
-  LICENSE is the MIT license of the psh project. THIRD_PARTY_LICENSES inside
+  LICENSE is the MITNC-1.0 license of the psh project. THIRD_PARTY_LICENSES inside
   repo/gnome/ carries the SIL Open Font License 1.1 notices for the font
   renderings used by the desktop.
 """
@@ -464,7 +464,7 @@ def install_text(sizes):
     add("         repo_dir and (optionally) modem.")
     add("")
     add("LICENSES")
-    add("  Every archive carries LICENSE at its zip root: the MIT license of the")
+    add("  Every archive carries LICENSE at its zip root: the MITNC-1.0 license of the")
     add("  psh project (Copyright (c) 2026 ymd1010cat).")
     add("")
     add("  THIRD_PARTY_LICENSES is the SIL Open Font License 1.1 notice for Noto")
@@ -474,7 +474,7 @@ def install_text(sizes):
     add("  archive. The font software itself is not redistributed; the bitmap")
     add("  data derived from it is.")
     add("")
-    add("  Full texts: LICENSE (MIT) and THIRD_PARTY_LICENSES (OFL 1.1).")
+    add("  Full texts: LICENSE (MITNC-1.0) and THIRD_PARTY_LICENSES (OFL 1.1).")
     add("")
     return "\n".join(lines)
 

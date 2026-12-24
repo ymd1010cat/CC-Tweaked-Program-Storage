@@ -90,7 +90,7 @@ Boot: startup.lua starts psh. If you later want the craftos command, use the
 normal Pyromputer OS build; this image is for machines that must not have it.
 
 Sizes: part1 %d B, part2 %d B.
-License: MIT (LICENSE in each zip).
+License: MITNC-1.0 (LICENSE in each zip).
 """ % (p1.name, p2.name, p1.stat().st_size, p2.stat().st_size)
 
 

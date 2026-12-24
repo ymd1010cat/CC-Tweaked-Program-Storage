@@ -1,6 +1,6 @@
--- SPDX-License-Identifier: MIT
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 -- Copyright (c) 2026 ymd1010cat - RPV1 (Rednet Protocol Version 1)
--- MIT License; full text in the repository LICENSE file:
+-- MITNC-1.0 (MIT + NO CLAUDE License); full text in the repository LICENSE file:
 -- https://github.com/ymd1010cat/CC-Tweaked-Program-Storage/blob/main/LICENSE
 --[[- install.lua — RPV1 library installer (runs ON a CC:Tweaked computer).
 

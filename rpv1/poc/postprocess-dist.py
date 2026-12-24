@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the rpv1 dist tree carry the repository MIT license.
+"""Make the rpv1 dist tree carry the repository MITNC-1.0 license.
 
 Usage:
     python postprocess-dist.py [repo_root] [version]
@@ -10,16 +10,17 @@ version defaults to 1.0.0 and should match build-dist.ps1's -Version value.
 The script is idempotent and only uses the Python standard library:
 
   1. copy <repo>/LICENSE -> rpv1/dist/LICENSE
-  2. prepend the 4-line pure "--" MIT header to rpv.lua, rpv-bundle.lua and
-     install.lua inside rpv1/dist/ unless the file already starts with it
-  3. rewrite the deployment README.md license paragraph and file list when the
-     old "no license" text is still there (already-updated text is kept)
+  2. prepend the 4-line pure "--" MITNC-1.0 header to rpv.lua, rpv-bundle.lua
+     and install.lua inside rpv1/dist/ unless the file already starts with it;
+     an existing legacy MIT header is upgraded in place
+  3. rewrite the deployment README.md license paragraph and file list,
+     upgrading the legacy MIT wording or the older no-license wording
   4. regenerate rpv1/dist/MANIFEST.txt: sha256 / crc32 / size / path for every
      shipped file (includes LICENSE, excludes MANIFEST.txt and the zip)
   5. rebuild rpv1/dist/rpv-<version>.zip with the rpv-<version>/ folder at the
      zip root (LICENSE and MANIFEST.txt included)
 
-Everything written here is ASCII.
+All generated text here is ASCII; the copied LICENSE is kept verbatim.
 """
 import hashlib
 import sys
@@ -28,6 +29,13 @@ import zlib
 from pathlib import Path
 
 HEADER = (
+    b"-- SPDX-License-Identifier: LicenseRef-MITNC-1.0\n"
+    b"-- Copyright (c) 2026 ymd1010cat - RPV1 (Rednet Protocol Version 1)\n"
+    b"-- MITNC-1.0 (MIT + NO CLAUDE License); full text in the repository LICENSE file:\n"
+    b"-- https://github.com/ymd1010cat/CC-Tweaked-Program-Storage/blob/main/LICENSE\n"
+)
+
+LEGACY_HEADER = (
     b"-- SPDX-License-Identifier: MIT\n"
     b"-- Copyright (c) 2026 ymd1010cat - RPV1 (Rednet Protocol Version 1)\n"
     b"-- MIT License; full text in the repository LICENSE file:\n"
@@ -40,13 +48,18 @@ OLD_PARA = (
     "This package is an internal deployment artifact: no license is granted and it is\n"
     "not published outside the project.\n"
 )
-NEW_PARA = (
+LEGACY_MIT_PARA = (
     "This package is distributed under the MIT License: see ``LICENSE`` in this\n"
     "release and the repository's LICENSE file.\n"
 )
+NEW_PARA = (
+    "This package is distributed under the MITNC-1.0 (MIT + NO CLAUDE) License:\n"
+    "see ``LICENSE`` in this release and the repository's LICENSE file.\n"
+)
 
 OLD_LIST = "    MANIFEST.txt                 sha256 / crc32 / size for every file\n"
-LICENSE_LIST = "    LICENSE                      MIT license text\n"
+LEGACY_LICENSE_LIST = "    LICENSE                      MIT license text\n"
+LICENSE_LIST = "    LICENSE                      MITNC-1.0 license text\n"
 
 # fixed zip timestamp so repeated builds produce byte-identical archives
 ZIP_DATE = (1980, 1, 1, 0, 0, 0)
@@ -87,7 +100,7 @@ def main(argv: list) -> int:
     # 1. LICENSE ---------------------------------------------------------------
     (dist / "LICENSE").write_bytes(license_src.read_bytes())
 
-    # 2. MIT header ------------------------------------------------------------
+    # 2. MITNC-1.0 header ------------------------------------------------------
     header_added = []
     for name in HEADERED:
         p = dist / name
@@ -96,6 +109,8 @@ def main(argv: list) -> int:
         data = p.read_bytes()
         if data.startswith(HEADER):
             continue
+        if data.startswith(LEGACY_HEADER):
+            data = data[len(LEGACY_HEADER):]
         p.write_bytes(HEADER + data)
         header_added.append(name)
 
@@ -108,19 +123,26 @@ def main(argv: list) -> int:
     if OLD_PARA in text:
         text = text.replace(OLD_PARA, NEW_PARA, 1)
         readme_changed = True
+    elif LEGACY_MIT_PARA in text:
+        text = text.replace(LEGACY_MIT_PARA, NEW_PARA, 1)
+        readme_changed = True
     elif NEW_PARA not in text:
         raise SystemExit(
-            "README.md: neither the old no-license paragraph nor the MIT "
-            "paragraph was found; update OLD_PARA/NEW_PARA in postprocess-dist.py"
+            "README.md: no recognized license paragraph was found; update the "
+            "OLD_PARA/LEGACY_MIT_PARA/NEW_PARA anchors in postprocess-dist.py"
         )
     if LICENSE_LIST not in text:
-        if OLD_LIST not in text:
+        if LEGACY_LICENSE_LIST in text:
+            text = text.replace(LEGACY_LICENSE_LIST, LICENSE_LIST, 1)
+            readme_changed = True
+        elif OLD_LIST in text:
+            text = text.replace(OLD_LIST, OLD_LIST + LICENSE_LIST, 1)
+            readme_changed = True
+        else:
             raise SystemExit(
-                "README.md: file-list anchor 'MANIFEST.txt ...' not found; "
-                "update OLD_LIST in postprocess-dist.py"
+                "README.md: no recognized LICENSE file-list entry was found; "
+                "update the file-list anchors in postprocess-dist.py"
             )
-        text = text.replace(OLD_LIST, OLD_LIST + LICENSE_LIST, 1)
-        readme_changed = True
     if readme_changed:
         readme.write_bytes(text.encode("utf-8"))
 

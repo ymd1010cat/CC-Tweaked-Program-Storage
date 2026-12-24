@@ -22,7 +22,7 @@ Pyromputer OS 相同。
 | `pyromputer-os-no-craftos-INSTALL.txt` | 两部分安装说明与尺寸 | - |
 | `SHA256SUMS.txt` | 两个 zip 的 SHA-256 | - |
 
-每个 zip 根附带仓库 `LICENSE`（MIT）。
+每个 zip 根附带仓库 `LICENSE`（MITNC-1.0）。
 
 ## 安装
 

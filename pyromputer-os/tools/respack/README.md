@@ -90,7 +90,7 @@ public domain or this project's own work:
   choosing 6x9 over an 8x8 or 5x7 table is in the header of `font6x9.py`.
 
 * **Bytes 128..191** are the 64 possible 2x3 black/white blocks, encoded by
-  `lib/cc_chinese.lua` (this project's MIT-licensed code). They are all 64
+  `lib/cc_chinese.lua` (this project's MITNC-1.0-licensed code). They are all 64
   patterns, not a copy of any font.
 
 * **The Chinese glyphs themselves are not in the pack.** They are

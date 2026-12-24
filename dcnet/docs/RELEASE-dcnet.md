@@ -46,7 +46,7 @@
 | `dcnet-INSTALL.txt` | 四种安装形态的说明（含上面的客户端资源包） | - |
 | `SHA256SUMS.txt` | 四个 zip 的 SHA-256 | - |
 
-每个 zip 根附带仓库 `LICENSE`（MIT）。
+每个 zip 根附带仓库 `LICENSE`（MITNC-1.0）。
 
 ## 安装
 
@@ -79,7 +79,7 @@ forward=1
 
 ## 许可
 
-仓库代码与文档：MIT License（见仓库根 `LICENSE`）。dcnet 不包含第三方运行时代码；
+仓库代码与文档：MITNC-1.0（MIT + NO CLAUDE License，见仓库根 `LICENSE`）。dcnet 不包含第三方运行时代码；
 CraftOS-PC 只用于测试，不随资产分发。
 
 ## 校验
