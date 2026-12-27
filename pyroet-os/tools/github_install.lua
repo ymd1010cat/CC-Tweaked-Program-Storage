@@ -162,6 +162,14 @@ local function main(argv)
         end
     end
     target = trim_slash(target)
+    -- wget run puts its own command line ("wget", "run", URL) in the global
+    -- `arg` table, while the script's real arguments arrive in `...`. Never
+    -- fall back to `arg` here or a URL becomes an install target (and a huge
+    -- bogus directory). Only absolute targets are accepted.
+    if target:sub(1, 1) ~= "/" or target:find("://", 1, true) then
+        print("ERROR: invalid target '" .. target .. "' (use an absolute path such as / or /disk)")
+        return false
+    end
 
     if type(http) ~= "table" or type(http.get) ~= "function" then
         print("ERROR: the CraftOS HTTP API is not enabled on this computer.")
@@ -227,9 +235,6 @@ local function main(argv)
 end
 
 local args = { ... }
-if #args == 0 and type(arg) == "table" then
-    for i = 1, #arg do args[i] = arg[i] end
-end
 
 if rawget(_G, "PYROET_GITHUB_INSTALL_TEST") then
     return { main = main, SYSTEM_FILES = SYSTEM_FILES, RECOVERY_FILES = RECOVERY_FILES,
