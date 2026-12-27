@@ -8,7 +8,7 @@
 | 目录 | 说明 |
 |---|---|
 | [`pyromputer-os/`](pyromputer-os/) | 面向 CC:Tweaked 的小型类 UNIX shell：命令与管道、可移动介质上的包管理、网络文件传输、中文字形分片，以及可选的类 GNOME 桌面（`gnome` 包）。该目录自带 `README.md` 与 `ROADMAP.md` / `ROADMAP.zh.md`。 |
-| [`pyroet-os/`](pyroet-os/) | Pyroet OS：掌机类 Android 风格 OS（由 `pyromputer-os/` **硬分支**做小型化改写，不合并、不回灌），目标是整机装进 Pocket Computer 屏幕 26x20 与机身配额；单一 `/system` 系统树 + `update.journal.<seq>` 文件集增量更新（清单聚合哈希校验、差异备份、按内容哈希的幂等回滚），另含 EDL 式救援工具 `recovery/`（`flash.lua` / `bootstrap.lua` 从软盘或 rednet 重刷 `/system`）。设计口径见目录内 `DECISIONS.md` 与 `P6-design.md`。 |
+| [`pyroet-os/`](pyroet-os/) | Pyroet OS：掌机类 Android 风格 OS（由 `pyromputer-os/` **硬分支**做小型化改写，不合并、不回灌），目标是整机装进 Pocket Computer 屏幕 26x20 与机身配额；单一 `/system` 系统树 + `update.journal.<seq>` 文件集增量更新（清单聚合哈希校验、差异备份、按内容哈希的幂等回滚），另含 EDL 式救援工具 `recovery/`（`flash.lua` / `bootstrap.lua` 从软盘或 rednet 重刷 `/system`），以及从 GitHub 拉取整机运行时的在线安装脚本 `tools/github_install.lua`（CraftOS `wget run`，写入生产根目录布局后重启）。设计口径见目录内 `DECISIONS.md` 与 `P6-design.md`。 |
 | [`sentinel/`](sentinel/) | Sentinel 安全终端系统（原 HighSafe，协议 `secure_auth_v4`）：独立认证服务器 + 审计服务器 + 终端。终端不存密码、只存终端密钥（PSK），登录走挑战—应答，登录与操作事件签名后发往审计服务器落盘（分段 + 哈希链 + 归档换盘）。部署与配置见目录内 `README.md`。 |
 | [`cardkey/`](cardkey/) | 卡密验证机：由 Sentinel 改造，登录改为输入卡密。卡密服务器统一校验，并**由服务器经独立驱动器网络写盘**（服务器 `/payload/` → 玩家软盘），终端不参与写盘。卡密由秘密 pepper 经 SHA-256 派生（不用 `math.random` 直接抽取），库内只存指纹；**写盘成功才扣次数**，盘满/无盘/取消均不扣。部署与配置见目录内 `README.md`。 |
 | [`rpv1/`](rpv1/) | RPV1（Rednet Protocol Version 1）：跑在 CC:Tweaked 上的用户态 IPv4 网络栈库——MAC/IPv4/ARP/ICMP/UDP、路由与转发、分片重装、连接层拥塞控制，rednet 只作 WAN。含发布包（`dist/`：单文件 / 目录 / 安装器三种形态）与 CraftOS-PC 回归套件（`poc/`）。该目录自带 `README.md` 与设计文档；真机测试用的 Minecraft 服务器运行时（`server.jar`、`libraries`、`world`）不入库，用 `poc/mc/` 下的脚本重建。 |

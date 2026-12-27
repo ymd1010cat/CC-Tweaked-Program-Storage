@@ -777,6 +777,34 @@ python tools/build_release.py --project pyroet-os --out dist/release
 - CI 用同一条命令（`.github/workflows/release-builds.yml`，tag 名 `pyroet-os`）；现场没有 git 历史，
   所以两份设计文档随 `docs/` 发布。
 
+### 9.4 在线安装（GitHub）
+
+新掌机或需要整机重装的电脑，只要 CraftOS 的 HTTP API 可用，可以在 CraftOS shell 里直接拉取
+生产布局的运行时文件（不需要先下载发布 zip）：
+
+```bash
+wget run https://gh-proxy.org/https://raw.githubusercontent.com/ymd1010cat/CC-Tweaked-Program-Storage/main/pyroet-os/tools/github_install.lua
+```
+
+脚本是 [`tools/github_install.lua`](tools/github_install.lua)，默认装到 `/`；可给目标目录，例如从救援电脑写到软盘：
+
+```bash
+wget run https://gh-proxy.org/https://raw.githubusercontent.com/ymd1010cat/CC-Tweaked-Program-Storage/main/pyroet-os/tools/github_install.lua /disk
+```
+
+- 安装内容就是生产根目录布局：`startup.lua`、`system/**`（31 个文件）、`recovery/**`（3 个）、
+  `etc/install.set`、`pkgs/*.app/**`（files/net/web 三个示例，共 6 个文件），合计 42 个文件。
+- 脚本先把 42 个文件全部下载进内存并逐个检查 HTTP 200；任何一个失败就报
+  `PYROET_INSTALL_FAIL ... (nothing written)`，不写半截系统。
+- 下载成功后先写依赖文件，最后才写 `/startup.lua`；全部成功打印 `PYROET_INSTALL_OK files=42 ...`，
+  然后重启掌机进入 Pyroet OS。首次安装完用 `reboot`。
+- 目标已有 `/system` 时默认拒绝（正常运行中的系统请走 OTA：桌面 `appstore` -> `System update`）；
+  确认要覆盖重装加 `--force`：
+  `wget run <脚本URL> / --force`。`/etc/network.conf` 属于用户配置，脚本不创建、不覆盖它；
+  公网接入仍按上面的静态网络配置另行写入。
+- 可选 `--repo=<raw基址>` 换镜像源。脚本只拉系统运行时，不装 `ota/server.lua`（发行端工具）与文档；
+  也不依赖 rpv1 发布包，适用于全新 CraftOS 电脑的首次在线部署。
+
 ---
 
 ## 10. 版本与文档

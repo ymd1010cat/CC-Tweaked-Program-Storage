@@ -50,6 +50,18 @@ B. Pastebin/wget when the server allows HTTP: fetch the small files, then
    push or type the rest.
 C. Manual edit: fine for /startup.lua, /etc/*.conf and one test .app, not for
    a 400 KB image.
+D. Online install from GitHub (fresh machine, CraftOS HTTP API enabled). In
+   the CraftOS shell run:
+     wget run https://gh-proxy.org/https://raw.githubusercontent.com/ymd1010cat/CC-Tweaked-Program-Storage/main/pyroet-os/tools/github_install.lua
+   It downloads the production runtime tree into RAM, verifies every HTTP
+   response, writes system/ (31 files), recovery/ (3), etc/install.set and
+   the sample pkgs/*.app (6) first and /startup.lua last, then prints
+   PYROET_INSTALL_OK files=42 bytes=... target=/ version=1.0.0. Reboot.
+   Add a target argument to install elsewhere (for example /disk from a
+   rescue computer). On any download failure it writes nothing and prints
+   PYROET_INSTALL_FAIL ... (nothing written). An existing /system is refused
+   unless --force is given; normal upgrades use OTA (appstore -> System
+   update). The script never creates or overwrites /etc/network.conf.
 Then check: ls /system ; ls /system/kernel ; ls /system/system ; ls /recovery
 
 3. FIRST BOOT
