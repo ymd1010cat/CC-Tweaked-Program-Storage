@@ -46,7 +46,7 @@
 | `compute-node/` | 计算端整机镜像的**根**：`startup.lua` + `usr/pkgs/dcnet/`（只含 worker 所需模块）+ `README`；无 psh/字体/UI | 把**内容**复制到计算节点电脑文件系统根，`startup.lua` 落在 `/`，开机直接跑 worker |
 | `cloud-server/server.py` | 可选的 Python 3 参考云端服务端（宿主机侧，不进游戏电脑） | 在有 Python 3 的宿主机上运行 |
 | `INSTALL.txt` | 包内部署说明（以上各形态、许可证） | 包根文档 |
-| `README.md`、`LICENSE` | 项目文档与仓库 MITNC-1.0 许可证 | 包根文档 |
+| `README.md`、`LICENSE` | 项目文档与仓库 MITNC-1.1 许可证 | 包根文档 |
 
 `psh-cjk-font.zip`（Minecraft **客户端**资源包，`pack_format` 15 = 1.20.1，只有 `lang zh`
 需要）与游戏内字形盘不再挂在 dcnet 下：它们属于 Pyromputer OS，随 `pyromputer-os.zip`
@@ -92,7 +92,7 @@ forward=1
 
 ## 许可
 
-仓库代码与文档：MITNC-1.0（MIT + NO CLAUDE License，见包根 `LICENSE`）。dcnet 不包含第三方运行时代码；
+仓库代码与文档：MITNC-1.1（MIT + No Capture License，见包根 `LICENSE`）。dcnet 不包含第三方运行时代码；
 CraftOS-PC 只用于测试，不随包分发。
 
 ## 校验

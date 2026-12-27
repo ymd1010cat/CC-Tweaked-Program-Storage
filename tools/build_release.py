@@ -15,6 +15,7 @@ unified, git-ignored artifact tree at the repository root:
     dist/release/<project>[-v<version>].zip   final packages (one per project)
     dist/build/<project>/                     intermediate build tree
     dist/SHA256SUMS.txt                       unified checksum index of dist/release
+    dist/deploy/<project>/                    ready-to-copy trees (only with --no-package)
 
 Projects (all seven):
 
@@ -33,6 +34,9 @@ Usage:
     python tools/build_release.py --project cardkey       # one project
     python tools/build_release.py --project dcnet --project rpv1
     python tools/build_release.py --clean                 # clear managed dist/ artifacts, then build all
+    python tools/build_release.py --project rpv1 --no-package
+                                                          # deployment tree only, no zip/index update
+    python tools/build_release.py --no-package --project dcnet --deploy-dir D:/deploy
 """
 from __future__ import annotations
 
@@ -165,7 +169,28 @@ def _write_package(out: Path, name: str, fill) -> Path:
     return dest
 
 
-def build_roles(repo: Path, out: Path, project: str) -> Path:
+def _stage_tree(dest: Path, entries) -> Path:
+    """Write deployment files straight to a directory tree (no archive)."""
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.parent / (".%s.tmp" % dest.name)
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    try:
+        for arc, src in entries:
+            target = tmp / arc
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, target)
+        if dest.exists():
+            shutil.rmtree(dest)
+        os.replace(tmp, dest)
+    finally:
+        if tmp.exists():
+            shutil.rmtree(tmp)
+    return dest
+
+
+def _role_entries(repo: Path, project: str):
     src_root = repo / project
     if not src_root.is_dir():
         raise SystemExit(f"missing source tree: {src_root}")
@@ -180,20 +205,27 @@ def build_roles(repo: Path, out: Path, project: str) -> Path:
             if not (src_root / rel).is_file():
                 raise SystemExit(f"{project}: missing deployment source {role}/{arc} <- {rel}")
 
+    entries = []
+    for role in sorted(layout):
+        for arc in sorted(layout[role]):
+            entries.append((role + "/" + arc, src_root / layout[role][arc]))
+    for doc in _doc_files(repo, project):
+        entries.append((doc.name, doc))
+    return entries
+
+
+def build_roles(repo: Path, out: Path, project: str) -> Path:
     dest = out / f"{project}-v{VERSIONS[project]}.zip"
+    entries = _role_entries(repo, project)
 
     def fill(zf):
-        for role in sorted(layout):
-            for arc in sorted(layout[role]):
-                release_pack.add_file(zf, src_root / layout[role][arc], role + "/" + arc)
-        for doc in _doc_files(repo, project):
-            release_pack.add_file(zf, doc, doc.name)
+        for arc, src in entries:
+            release_pack.add_file(zf, src, arc)
 
     return _write_package(out, dest.name, fill)
 
 
-def build_pylib(repo: Path, out: Path) -> Path:
-    """The psh package store path: usr/pkgs/<manifest name>/..."""
+def _pylib_entries(repo: Path):
     src = repo / "pylib" / "pkg"
     if not (src / "manifest").is_file():
         raise SystemExit(f"missing pylib package manifest: {src / 'manifest'}")
@@ -206,18 +238,28 @@ def build_pylib(repo: Path, out: Path) -> Path:
     if not name:
         raise SystemExit("pylib: manifest carries no name")
     name = name.strip()
+    entries = []
+    for path in sorted((p for p in src.rglob("*") if p.is_file()),
+                       key=lambda p: p.relative_to(src).as_posix()):
+        entries.append((f"usr/pkgs/{name}/" + path.relative_to(src).as_posix(), path))
+    for doc in _doc_files(repo, "pylib"):
+        entries.append((doc.name, doc))
+    return entries
 
+
+def build_pylib(repo: Path, out: Path) -> Path:
+    """The psh package store path: usr/pkgs/<manifest name>/..."""
     dest = out / f"pylib-v{VERSIONS['pylib']}.zip"
+    entries = _pylib_entries(repo)
 
     def fill(zf):
-        release_pack.add_tree(zf, src, f"usr/pkgs/{name}/")
-        for doc in _doc_files(repo, "pylib"):
-            release_pack.add_file(zf, doc, doc.name)
+        for arc, path in entries:
+            release_pack.add_file(zf, path, arc)
 
     return _write_package(out, dest.name, fill)
 
 
-def build_pyroet(repo: Path, out: Path) -> Path:
+def _pyroet_entries(repo: Path):
     """The pocket computer's runtime root, ready to unzip at /.
 
     Repository -> runtime mapping (pyroet-os/README.md section 2.3):
@@ -236,28 +278,54 @@ def build_pyroet(repo: Path, out: Path) -> Path:
     if not (repo / "LICENSE").is_file():
         raise SystemExit(f"missing LICENSE: {repo / 'LICENSE'}")
 
+    entries = [("startup.lua", src / "startup.lua")]
+
+    def add_tree(root: Path, prefix: str, exclude=None):
+        for path in sorted((p for p in root.rglob("*") if p.is_file()),
+                           key=lambda p: p.relative_to(root).as_posix()):
+            rel = path.relative_to(root).as_posix()
+            if exclude is not None and exclude(rel):
+                continue
+            entries.append((prefix + rel, path))
+
+    add_tree(src / "system", "system/")
+    add_tree(src / "recovery", "recovery/")
+    add_tree(src / "ota", "ota/")
+    entries.append(("etc/install.set", src / "install.set"))
+    add_tree(src / "examples", "pkgs/", exclude=lambda rel: rel == "README.txt")
+    entries += [
+        ("docs/README.md", src / "README.md"),
+        ("docs/INSTALL.txt", src / "INSTALL.txt"),
+        ("docs/DECISIONS.md", src / "DECISIONS.md"),
+        ("docs/P6-design.md", src / "P6-design.md"),
+        ("docs/EXAMPLES.txt", src / "examples" / "README.txt"),
+        ("LICENSE", repo / "LICENSE"),
+    ]
+    return entries
+
+
+def build_pyroet(repo: Path, out: Path) -> Path:
     dest = out / f"pyroet-os-v{VERSIONS['pyroet-os']}.zip"
+    entries = _pyroet_entries(repo)
 
     def fill(zf):
-        release_pack.add_file(zf, src / "startup.lua", "startup.lua")
-        release_pack.add_tree(zf, src / "system", "system/")
-        release_pack.add_tree(zf, src / "recovery", "recovery/")
-        release_pack.add_tree(zf, src / "ota", "ota/")
-        release_pack.add_file(zf, src / "install.set", "etc/install.set")
-        release_pack.add_tree(zf, src / "examples", "pkgs/",
-                              exclude=lambda rel: rel == "README.txt")
-        docs = [
-            (src / "README.md", "docs/README.md"),
-            (src / "INSTALL.txt", "docs/INSTALL.txt"),
-            (src / "DECISIONS.md", "docs/DECISIONS.md"),
-            (src / "P6-design.md", "docs/P6-design.md"),
-            (src / "examples" / "README.txt", "docs/EXAMPLES.txt"),
-        ]
-        for path, arc in docs:
+        for arc, path in entries:
             release_pack.add_file(zf, path, arc)
-        release_pack.add_file(zf, repo / "LICENSE", "LICENSE")
 
     return _write_package(out, dest.name, fill)
+
+
+def stage_direct(repo: Path, target: Path, project: str) -> Path:
+    """Write one of the four directly-built projects as a plain deploy tree."""
+    if project in ROLE_LAYOUTS:
+        entries = _role_entries(repo, project)
+    elif project == "pylib":
+        entries = _pylib_entries(repo)
+    elif project == "pyroet-os":
+        entries = _pyroet_entries(repo)
+    else:
+        raise SystemExit("no direct stager for %s" % project)
+    return _stage_tree(target, entries)
 
 
 BUILDERS = {
@@ -283,31 +351,47 @@ def _manifest_version(path: Path) -> str:
     raise SystemExit("missing version in %s" % path)
 
 
-def run_external(repo: Path, out: Path, project: str, notes_out=None) -> Path:
+def run_external(repo: Path, out: Path, project: str, notes_out=None,
+                 no_package=False, deploy_target=None) -> Path:
     """Delegate a project that keeps its own builder, into the unified tree."""
     if project == "pyromputer-os":
         cmd = [sys.executable, str(repo / "pyromputer-os" / "tools" / "release.py"),
                "--out", str(out)]
-        dest = out / "pyromputer-os.zip"
+        if no_package:
+            cmd += ["--no-package", "--deploy-dir", str(deploy_target)]
+            dest = Path(deploy_target)
+        else:
+            dest = out / "pyromputer-os.zip"
     elif project == "dcnet":
         cmd = [sys.executable, str(repo / "pyromputer-os" / "tools" / "release_dcnet.py"),
                "--out", str(out)]
         if notes_out:
             cmd += ["--notes-out", notes_out]
-        version = _manifest_version(repo / "pyromputer-os" / "tools" / "pkgs" / "dcnet" / "manifest")
-        dest = out / ("dcnet-v%s.zip" % version)
+        if no_package:
+            cmd += ["--no-package", "--deploy-dir", str(deploy_target)]
+            dest = Path(deploy_target)
+        else:
+            version = _manifest_version(repo / "pyromputer-os" / "tools" / "pkgs" / "dcnet" / "manifest")
+            dest = out / ("dcnet-v%s.zip" % version)
     elif project == "rpv1":
         shell = shutil.which("pwsh") or shutil.which("powershell")
         if not shell:
             raise SystemExit("rpv1 build needs PowerShell (pwsh or powershell) on PATH")
         cmd = [shell, "-NoProfile", "-File", str(repo / "rpv1" / "poc" / "build-dist.ps1"),
                "-OutDir", str(out)]
-        dest = out / ("rpv1-v%s.zip" % VERSIONS["rpv1"])
+        if no_package:
+            cmd += ["-NoPackage", "-StageDir", str(deploy_target)]
+            dest = Path(deploy_target)
+        else:
+            dest = out / ("rpv1-v%s.zip" % VERSIONS["rpv1"])
     else:
         raise SystemExit("unknown project: %s" % project)
     print("build: %s" % " ".join(cmd))
     subprocess.run(cmd, cwd=str(repo), check=True)
-    if not dest.is_file():
+    if no_package:
+        if not dest.is_dir():
+            raise SystemExit("%s builder did not produce deployment tree %s" % (project, dest))
+    elif not dest.is_file():
         raise SystemExit("%s builder did not produce %s" % (project, dest))
     return dest
 
@@ -321,6 +405,12 @@ def write_index(out: Path) -> Path:
     return index
 
 
+def report_stage(dest: Path) -> None:
+    files = [p for p in dest.rglob("*") if p.is_file()]
+    tops = sorted({p.relative_to(dest).parts[0] for p in files})
+    print(f"{dest}  {sum(p.stat().st_size for p in files)} B  files={len(files)}  mode=deployment-tree  top={tops}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="build every project's one release package into the unified dist/ tree")
@@ -330,38 +420,63 @@ def main() -> None:
                         help="release output directory (default: <repo>/dist/release)")
     parser.add_argument("--repo", default=".", help="repository root (default: .)")
     parser.add_argument("--clean", action="store_true",
-                        help="remove <repo>/dist first, then rebuild the selected projects")
+                        help="clear managed dist outputs first (with --no-package only dist/deploy), then rebuild")
     parser.add_argument("--notes-out", default=None,
                         help="dcnet only: optional path for the GitHub release body")
+    parser.add_argument("--no-package", "--skip-package", action="store_true",
+                        dest="no_package",
+                        help="deployment mode: write ready-to-copy trees under dist/deploy/<project>/; create/update no zip and no checksum index")
+    parser.add_argument("--deploy-dir", default="dist/deploy",
+                        help="root for --no-package deployment trees (default: <repo>/dist/deploy)")
     args = parser.parse_args()
 
     repo = Path(args.repo).resolve()
     out = (repo / args.out).resolve() if not Path(args.out).is_absolute() else Path(args.out)
+    deploy_root = (repo / args.deploy_dir).resolve() if not Path(args.deploy_dir).is_absolute() else Path(args.deploy_dir)
     if args.clean:
-        dist_root = (repo / "dist").resolve()
-        try:
-            out.relative_to(dist_root)
-        except ValueError:
-            raise SystemExit("--clean only applies to an output inside %s" % dist_root)
-        # Only remove the artifact-manager directories; unrelated local files
-        # under dist/ (for example old test images) are left alone.
-        for managed in (dist_root / "release", dist_root / "build"):
-            if managed.exists():
-                shutil.rmtree(managed)
-        index = dist_root / "SHA256SUMS.txt"
-        if index.exists():
-            index.unlink()
-    out.mkdir(parents=True, exist_ok=True)
+        if args.no_package:
+            # Deployment-only mode never touches release packages or the index.
+            if deploy_root.exists():
+                shutil.rmtree(deploy_root)
+        else:
+            dist_root = (repo / "dist").resolve()
+            try:
+                out.relative_to(dist_root)
+            except ValueError:
+                raise SystemExit("--clean only applies to an output inside %s" % dist_root)
+            # Only remove the artifact-manager directories; unrelated local
+            # files under dist/ (for example old test images) are left alone.
+            for managed in (dist_root / "release", dist_root / "build", dist_root / "deploy"):
+                if managed.exists():
+                    shutil.rmtree(managed)
+            index = dist_root / "SHA256SUMS.txt"
+            if index.exists():
+                index.unlink()
+    if not args.no_package:
+        out.mkdir(parents=True, exist_ok=True)
 
     selected = args.project or PROJECTS
     for project in selected:
-        if project in BUILDERS:
+        if args.no_package:
+            target = deploy_root / project
+            if project in BUILDERS:
+                dest = stage_direct(repo, target, project)
+            else:
+                dest = run_external(repo, out, project, args.notes_out,
+                                    no_package=True, deploy_target=target)
+            report_stage(dest)
+        elif project in BUILDERS:
             dest = BUILDERS[project](repo, out)
+            report(dest)
         else:
             dest = run_external(repo, out, project, args.notes_out)
-        report(dest)
-    index = write_index(out)
-    print("index: %s (%d package(s) in %s)" % (index, len(list(out.glob("*.zip"))), out))
+            report(dest)
+    if args.no_package:
+        print("deployment trees: %s (%d project(s); no packages written, %s and its checksum index untouched)"
+              % (deploy_root, len(selected), out))
+    else:
+        index = write_index(out)
+        print("index: %s (%d package(s) in %s)" % (index, len(list(out.glob("*.zip"))), out))
 
 
 if __name__ == "__main__":

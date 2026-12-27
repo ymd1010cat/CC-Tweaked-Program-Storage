@@ -5,6 +5,8 @@
 #   pwsh -File poc\build-dist.ps1                 # build + manifest + zip (default dirs)
 #   pwsh -File poc\build-dist.ps1 -Version 1.1.0
 #   pwsh -File poc\build-dist.ps1 -OutDir D:\out # another release output dir
+#   pwsh -File poc\build-dist.ps1 -NoPackage     # deployment tree only, do not create/update the zip
+#   pwsh -File poc\build-dist.ps1 -NoPackage -StageDir <dir>   # custom deployment tree dir
 #
 # Staging tree produced below dist/build/rpv1 (all ASCII, no BOM):
 #   dist\rpv.lua                library entry point (folder layout)
@@ -20,13 +22,16 @@
 #   dist\rpv-bundle.lua         SINGLE-FILE build (drop one file on a computer)
 #   dist\install.lua            on-computer installer (dir/floppy or http source)
 #   dist\API.md dist\README.md
-#   dist\LICENSE                MITNC-1.0 license (copied from the repository root)
+#   dist\LICENSE                MITNC-1.1 license (copied from the repository root)
 #   dist\MANIFEST.txt           sha256 + crc32 + size for every shipped file
 # Final package: dist\release\rpv1-v<version>.zip -- ONE package, production tree at zip root.
 param(
     [string]$Version = "1.0.0",
     [string]$Root = $env:RPV_ROOT,
-    [string]$OutDir = ""
+    [string]$OutDir = "",
+    [string]$StageDir = "",
+    [Alias("NoZip", "SkipPackage")]
+    [switch]$NoPackage
 )
 
 $root = $Root
@@ -34,7 +39,12 @@ if (-not $root) { $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.M
 $env:RPV_ROOT = $root
 $repoRoot = Split-Path -Parent $root
 $poc = Join-Path $root "poc"
-$dist = Join-Path $repoRoot "dist\build\rpv1"
+if (-not $StageDir) {
+    $dist = Join-Path $repoRoot "dist\build\rpv1"
+} else {
+    if (-not [System.IO.Path]::IsPathRooted($StageDir)) { $StageDir = Join-Path $repoRoot $StageDir }
+    $dist = [System.IO.Path]::GetFullPath($StageDir)
+}
 if (-not $OutDir) {
     $OutDir = Join-Path $repoRoot "dist\release"
 } elseif (-not [System.IO.Path]::IsPathRooted($OutDir)) {
@@ -45,7 +55,10 @@ $rpvdir = Join-Path $poc "rpv"
 $examples = Join-Path $poc "examples"
 $compat = Join-Path $poc "compat"
 
-$MODULES = @("crypto", "util", "ip", "route", "arp", "link", "icmp", "udp", "conn", "fabric", "wan", "services", "dv", "nat", "mcast", "qos", "wansec", "compat", "topo")
+# Keep in lockstep with rpv1/poc/node2/startup.lua's load list. dad.lua is
+# loaded by the production bootstrap (DAD is on by default) and was missing
+# here, which made a packaged node die at startup.lua:26 "cannot load rpv/dad.lua".
+$MODULES = @("crypto", "util", "ip", "route", "arp", "dad", "link", "icmp", "udp", "conn", "fabric", "wan", "services", "dv", "nat", "mcast", "qos", "wansec", "compat", "topo")
 
 function Write-Ascii {
     param([string]$Path, [string]$Text)
@@ -98,6 +111,27 @@ foreach ($raw in [System.IO.File]::ReadAllLines($maintainedList)) {
     $maintainedCount += 1
 }
 Copy-Item $maintainedList (Join-Path $dist "MAINTAINED.txt") -Force
+
+# ---- production role folders ------------------------------------------------
+# core_switch/ is the exact production root filesystem of the 133 core switch:
+# copy its CONTENTS to the computer's filesystem root. role.txt is the tracked
+# production template under rpv1/deploy/core_switch/.
+$coreSwitch = Join-Path $dist "core_switch"
+foreach ($sub in @("apps", "rpv")) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $coreSwitch $sub) | Out-Null
+}
+Copy-Item (Join-Path $dist "startup.lua") (Join-Path $coreSwitch "startup.lua") -Force
+Copy-Item (Join-Path $dist "rpv.lua") (Join-Path $coreSwitch "rpv.lua") -Force
+Copy-Item (Join-Path $dist "rpv\*.lua") (Join-Path $coreSwitch "rpv") -Force
+Copy-Item (Join-Path $dist "apps\core_router.lua") (Join-Path $coreSwitch "apps\core_router.lua") -Force
+$coreRole = Join-Path $root "deploy\core_switch\role.txt"
+if (-not (Test-Path $coreRole -PathType Leaf)) { throw "missing production role template: $coreRole" }
+Copy-Item $coreRole (Join-Path $coreSwitch "role.txt") -Force
+foreach ($required in @("startup.lua", "role.txt", "rpv.lua", "apps\core_router.lua", "rpv\node.lua")) {
+    if (-not (Test-Path (Join-Path $coreSwitch $required) -PathType Leaf)) {
+        throw "core_switch production layout is missing $required"
+    }
+}
 
 # ---- single-file bundle ----------------------------------------------------
 function Embed-Lua {
@@ -161,7 +195,7 @@ Write-Ascii (Join-Path $dist "rpv-bundle.lua") $sb.ToString()
 
 # ---- deployment readme -----------------------------------------------------
 # The here-string below still says "no license" on purpose: postprocess-dist.py
-# (run at the end of this script) replaces that paragraph with the MITNC-1.0 one and
+# (run at the end of this script) replaces that paragraph with the MITNC-1.1 one and
 # adds LICENSE to the file list, so this template stays the anchor it matches.
 
 $readme = @"
@@ -201,6 +235,15 @@ Copy ``rpv-bundle.lua`` to a computer and:
 then in your program:
 
     local rpv = require("rpv")
+
+## Core switch production folder (133)
+
+``core_switch/`` is the complete production root filesystem for the main
+core switch: startup.lua, role.txt (app=core_router, LAN right 192.168.1.1/24,
+PUBLIC left 10.200.0.1/24, DHCP pool 10.200.0.50-10.200.0.150), rpv.lua,
+rpv/*.lua and apps/core_router.lua. Copy the CONTENTS of core_switch/ to the
+ROOT of the core switch computer, wire the modems as role.txt says, power the
+BOTTOM redstone input, then reboot. Success ends with CORE_ROUTER_READY.
 
 ## Option C - let the installer do it
 
@@ -244,6 +287,8 @@ fragmentation/reassembly and the stats surface, ending with
     security/*.lua               link-security prototype modules
     docs/*.md                    operations and protocol documents
     MAINTAINED.txt               the maintenance list (source -> package paths)
+    core_switch/                 133 core switch production root: copy CONTENTS to /
+                                 (startup.lua role.txt rpv.lua rpv/*.lua apps/core_router.lua)
     API.md                       public API reference (stable surface)
     MANIFEST.txt                 sha256 / crc32 / size for every file
 
@@ -295,7 +340,7 @@ Write-Ascii (Join-Path $dist "MANIFEST.txt") (($lines -join "`n") + "`n")
 
 # ---- license / manifest / zip post-processing ------------------------------
 # The staged tree is built without the license. postprocess-dist.py adds LICENSE,
-# prepends the MITNC-1.0 header, fixes the README, regenerates the manifest and
+# prepends the MITNC-1.1 header, fixes the README, regenerates the manifest and
 # writes the ONE final zip into $OutDir, so one build produces the final artifacts.
 $python = Get-Command python -ErrorAction SilentlyContinue
 if ($python -and $python.CommandType -eq "Application") {
@@ -304,25 +349,36 @@ if ($python -and $python.CommandType -eq "Application") {
 } else {
     $launcher = Get-Command py -ErrorAction SilentlyContinue
     if (-not ($launcher -and $launcher.CommandType -eq "Application")) {
-        throw "python not found: install Python 3 and make 'python' or 'py' available on PATH. poc/postprocess-dist.py is required to add the MITNC-1.0 license to the build."
+        throw "python not found: install Python 3 and make 'python' or 'py' available on PATH. poc/postprocess-dist.py is required to add the MITNC-1.1 license to the build."
     }
     $pyExe = $launcher.Source
     $pyArgs = @("-3")
 }
 $postprocess = Join-Path $poc "postprocess-dist.py"
 # $root is the rpv1/ project folder; postprocess-dist.py wants the repo root,
-# the version, the staging tree and the final release directory.
-& $pyExe @pyArgs $postprocess $repoRoot $Version $dist $OutDir
+# the version, the staging tree and the final release directory. -NoPackage
+# finalizes the deployment tree in place (LICENSE/header/README/MANIFEST) and
+# creates or updates no zip at all.
+$ppArgs = @($repoRoot, $Version, $dist, $OutDir)
+if ($NoPackage) { $ppArgs += "--no-package" }
+& $pyExe @pyArgs $postprocess @ppArgs
 if ($LASTEXITCODE -ne 0) { throw "postprocess-dist.py failed with exit code $LASTEXITCODE" }
 
 # ---- summary ---------------------------------------------------------------
 $files = Get-ChildItem $dist -Recurse -File | Sort-Object FullName
 $zip = Join-Path $OutDir "rpv1-v$Version.zip"
 "RPV1 staging tree: $dist"
-"RPV1 package     : $zip"
+if ($NoPackage) {
+    "RPV1 package     : skipped (-NoPackage; deployment tree only at $dist)"
+} else {
+    "RPV1 package     : $zip"
+}
 "  version      : $Version"
-"  files        : $($files.Count) in staging (+ final zip)"
+"  files        : $($files.Count) in staging ($(if ($NoPackage) { 'no package' } else { '+ final zip' }))"
 "  maintained   : $maintainedCount file(s) from maintained.txt (+ MAINTAINED.txt)"
+"  core role    : core_switch/ (production root for the 133 core switch, role.txt included)"
 "  bundle size  : $([math]::Round((Get-Item (Join-Path $dist 'rpv-bundle.lua')).Length / 1KB, 1)) KB"
-"  zip size     : $([math]::Round((Get-Item $zip).Length / 1KB, 1)) KB"
+if (-not $NoPackage) {
+    "  zip size     : $([math]::Round((Get-Item $zip).Length / 1KB, 1)) KB"
+}
 $files | ForEach-Object { "  " + $_.FullName.Substring($dist.Length + 1).Replace("\", "/") }

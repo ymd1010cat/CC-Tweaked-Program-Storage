@@ -462,13 +462,15 @@ ARP 拦截重新生效。回切是**立即**的，没有迟滞；防抖靠 `cool
 startup.lua                 ← 用 rpv1/poc/node2/startup.lua
 role.txt                    ← 见 6.3
 rpv.lua                     ← rpv1/poc/rpv.lua
-rpv/*.lua                   ← rpv1/poc/rpv/*.lua（20 个）
+rpv/*.lua                   ← rpv1/poc/rpv/*.lua（21 个，含 node2 启动必需的 dad.lua）
 apps/core_router.lua        ← 133
 apps/backup_router.lua      ← 灰羊总署
 apps/ha_ctl.lua             ← 可选：在线状态 / 手工撤销（见 3.4）
 ```
 
 - 生成发布包：`python tools/build_release.py --project rpv1`（或 `pwsh -File rpv1\poc\build-dist.ps1`），产物统一在仓库根 `dist/release/rpv1-v1.0.0.zip`，暂存部署树在 `dist/build/rpv1/`。维护列表 `rpv1/maintained.txt` 里的程序都随包发布：`startup.lua`、`apps/core_router.lua`、`apps/backup_router.lua`、`apps/ha_ctl.lua` 等已在包内，不再需要单独拷。
+- **133 核心交换机直接部署包内的 `core_switch/`**：该文件夹已按生产环境的电脑根目录放好 `startup.lua`、`role.txt`（6.3 的 133 配置，源模板 `rpv1/deploy/core_switch/role.txt`）、`rpv.lua`、`rpv/*.lua`、`apps/core_router.lua`。把 `core_switch/` 的**内容**复制到核心交换机电脑的文件系统根即可，不需要再手写 `role.txt` 或从仓库拼文件；现场网段不同时只改目标机 `/role.txt` 后重启。
+- **不打包直接部署**：`python tools/build_release.py --project rpv1 --no-package` 只把部署树写到 `dist/deploy/rpv1/`（核心机用其中的 `core_switch/`），不生成/不改动 zip 与校验索引；底层等价 `pwsh -File rpv1\poc\build-dist.ps1 -NoPackage`。
 - 装机入口只有两个：`startup.lua` + `role.txt`；`node2/startup.lua` 读 `app=` 键去
   `loadfile("apps/<name>.lua")`（`node2/startup.lua:96-113`）。`app=<名字>:<参数串>` 的冒号后整串
   会作为 `args` 交给 app（`startup.lua:116`），`ha_ctl` 就靠这条吃命令行。

@@ -115,6 +115,8 @@ python tools/deploy.py --target <介质目录> --part modules
 python tools/build_release.py --project pyromputer-os   # 统一入口（全部项目: python tools/build_release.py）
 # -> dist/release/pyromputer-os.zip
 # 等价：python pyromputer-os/tools/release.py --out dist/release
+python tools/build_release.py --project pyromputer-os --no-package
+# -> dist/deploy/pyromputer-os/ 部署树（不打包，不写 zip / 不改校验索引）
 ```
 
 所有构建产物统一放在仓库根 `dist/`（gitignore，不入库）：最终包在 `dist/release/`，校验索引是
@@ -139,7 +141,7 @@ python tools/build_release.py --project pyromputer-os   # 统一入口（全部�
 | `resourcepack/psh-cjk-font.zip` | Minecraft 客户端资源包（`tools/respack/make_pack.py` 生成；只给 `lang zh`/CJK 显示用） | 放进 `<minecraft>/resourcepacks/` 并在游戏里启用；**不要**解压进任何游戏内电脑 |
 | `no-craftos/computer/` | 不带 `usr/cmd/craftos.lua` 的本机盘变体（`craftos` 命令不存在） | 与正常版一样把**内容**复制到电脑根；与正常的 `system-modules/` 共用（构建时校验模块半完全一致、本机盘只差这一个文件） |
 | `INSTALL.txt` | 部署说明：每个文件夹是什么、复制到哪、许可证 | 包根文档 |
-| `README.md`、`LICENSE` | 本文件与仓库 MITNC-1.0 许可证 | 包根文档 |
+| `README.md`、`LICENSE` | 本文件与仓库 MITNC-1.1 许可证 | 包根文档 |
 
 等价的手动 staging 命令仍可用：`python tools/deploy.py --target <电脑目录> --part base
 --with-etc`（无 craftos 加 `--without-craftos`）与 `--part modules`；`twopart.py` 也新增

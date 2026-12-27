@@ -2,6 +2,7 @@
 """release.py - build the Pyromputer OS release as ONE deployment package.
 
     python pyromputer-os/tools/release.py --out DIR
+    python pyromputer-os/tools/release.py --no-package [--deploy-dir DIR]
 
 Build rule: one project, one package.  The default output is
 <repository>/dist/release/pyromputer-os.zip.  The directories inside it are the
@@ -28,6 +29,8 @@ checked, so a failed build leaves a previous release untouched.
 
 The unified repository entry point is `python tools/build_release.py`
 (or `--project pyromputer-os`); it calls this script with --out dist/release.
+With --no-package only the finished deployment tree is written (default
+<repository>/dist/deploy/pyromputer-os/) and no zip is created or updated.
 
 The build reuses the deployment tools rather than duplicating their rules:
   * tools/twopart.py + tools/deploy.py decide which module goes on the computer
@@ -69,6 +72,7 @@ RPV_SRC = os.path.join(UX, "rpv")
 
 PACKAGE_NAME = "pyromputer-os.zip"
 RESOURCE_PACK = "psh-cjk-font.zip"
+DEFAULT_DEPLOY_DIR = os.path.join(REPO, "dist", "deploy", "pyromputer-os")
 
 # tools/deploy.py's own bookkeeping inside part1/; never part of the machine.
 DEPLOY_MANIFEST = "deploy-manifest.json"
@@ -119,7 +123,7 @@ RUNNING IT
   the package name; the version is read from its manifest).
 
 LICENSES
-  The package root LICENSE is the MITNC-1.0 license of the psh project.
+  The package root LICENSE is the MITNC-1.1 license of the psh project.
   THIRD_PARTY_LICENSES inside repo/gnome/ carries the SIL Open Font License 1.1
   notices for the font renderings used by the desktop.
 """
@@ -370,7 +374,7 @@ def install_text(sizes):
     add("      build time). Use computer/ when the craftos command is wanted.")
     add("")
     add("LICENSES")
-    add("  LICENSE at the package root is the MITNC-1.0 license of the psh project")
+    add("  LICENSE at the package root is the MITNC-1.1 license of the psh project")
     add("  (Copyright (c) 2026 ymd1010cat).")
     add("")
     add("  THIRD_PARTY_LICENSES is the SIL Open Font License 1.1 notice for Noto")
@@ -378,19 +382,25 @@ def install_text(sizes):
     add("  included in each font medium root (fonts/part1/, fonts/part2/), inside")
     add("  the gnome package (gnome/) and inside pkgserver/repo/gnome/. The font")
     add("  software itself is not redistributed; the bitmap data derived from it")
-    add("  is. Full texts: LICENSE (MITNC-1.0) and THIRD_PARTY_LICENSES (OFL 1.1).")
+    add("  is. Full texts: LICENSE (MITNC-1.1) and THIRD_PARTY_LICENSES (OFL 1.1).")
     add("")
     return "\n".join(lines)
 
 
-def build(out):
+def build(out, no_package=False, deploy_dir=None):
     if not os.path.isfile(LICENSE):
         fail("missing repository LICENSE: %s" % LICENSE)
     if not os.path.isfile(THIRD_PARTY):
         fail("missing THIRD_PARTY_LICENSES: %s" % THIRD_PARTY)
 
-    os.makedirs(out, exist_ok=True)
-    work = tempfile.mkdtemp(prefix=".release-", dir=out)
+    if no_package:
+        deploy_dir = os.path.abspath(deploy_dir or DEFAULT_DEPLOY_DIR)
+        work_parent = os.path.dirname(deploy_dir)
+    else:
+        os.makedirs(out, exist_ok=True)
+        work_parent = out
+    os.makedirs(work_parent, exist_ok=True)
+    work = tempfile.mkdtemp(prefix=".release-", dir=work_parent)
     try:
         stage = os.path.join(work, "stage")
         os.makedirs(stage)
@@ -503,14 +513,30 @@ def build(out):
                  % (sizes["no_craftos_computer"], COMPUTER_LIMIT))
         write_text(os.path.join(stage, "INSTALL.txt"), install_text(sizes))
 
-        # One package; move it into place only after everything succeeded.
-        tmp_zip = os.path.join(work, PACKAGE_NAME)
-        release_pack.write_zip(tmp_zip, stage)
-        final = os.path.join(out, PACKAGE_NAME)
-        os.replace(tmp_zip, final)
+        if no_package:
+            # Deployment mode: keep the finished production-layout tree and
+            # write no zip at all. Publish it only after everything succeeded.
+            if os.path.isdir(deploy_dir):
+                shutil.rmtree(deploy_dir)
+            elif os.path.exists(deploy_dir):
+                os.remove(deploy_dir)
+            shutil.move(stage, deploy_dir)
+            final = deploy_dir
+        else:
+            # One package; move it into place only after everything succeeded.
+            tmp_zip = os.path.join(work, PACKAGE_NAME)
+            release_pack.write_zip(tmp_zip, stage)
+            final = os.path.join(out, PACKAGE_NAME)
+            os.replace(tmp_zip, final)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
+    if no_package:
+        print("release: deployment tree %s (no package written)" % final)
+        print("  computer %d B, system-modules %d B, fonts part1 %d B part2 %d B, gnome %d B, pkgserver %d B"
+              % (sizes["computer"], sizes["system_modules"], sizes["fonts"]["part1"],
+                 sizes["fonts"]["part2"], sizes["gnome"], sizes["pkgserver"]))
+        return final
     with zipfile.ZipFile(final) as zf:
         members = zf.namelist()
     print("release: %s  %d B  sha256=%s  files=%d"
@@ -530,9 +556,14 @@ def main(argv):
     parser.add_argument(
         "--out", default=os.path.join(REPO, "dist", "release"),
         help="directory to write %s in (default: <repository>/dist/release)" % PACKAGE_NAME)
+    parser.add_argument("--no-package", action="store_true",
+                        help="write only the deployment tree (default dist/deploy/pyromputer-os), no zip")
+    parser.add_argument("--deploy-dir", default=DEFAULT_DEPLOY_DIR,
+                        help="deployment tree directory used with --no-package")
     args = parser.parse_args(argv)
     try:
-        build(os.path.abspath(args.out))
+        build(os.path.abspath(args.out), no_package=args.no_package,
+              deploy_dir=args.deploy_dir)
     except ReleaseError as exc:
         print("release: %s" % exc, file=sys.stderr)
         return 1

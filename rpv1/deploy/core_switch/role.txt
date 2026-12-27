@@ -1,0 +1,9 @@
+role=router
+app=core_router
+iface=right|LAN|192.168.1.1/24|4100|256
+iface=left|PUBLIC|10.200.0.1/24|241|256
+dhcp_pool=10.200.0.50-10.200.0.150
+dhcp_gw=10.200.0.1
+dhcp_dns=10.200.0.1
+dhcp_lease=600
+dhcp_port=6700

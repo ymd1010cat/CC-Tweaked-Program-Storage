@@ -44,7 +44,7 @@
 startup.lua                 <- rpv1/poc/node2/startup.lua
 role.txt                    <- 见 §5
 rpv.lua                     <- rpv1/poc/rpv.lua
-rpv/*.lua                   <- rpv1/poc/rpv/*.lua（20 个）
+rpv/*.lua                   <- rpv1/poc/rpv/*.lua（21 个，含 node2 启动必需的 dad.lua）
 apps/backup_router.lua      <- 备机本体
 apps/ha_ctl.lua             <- 可选：在线状态 / 手工撤销
 ```

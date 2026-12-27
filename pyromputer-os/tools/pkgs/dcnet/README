@@ -58,4 +58,4 @@ the command (Pyromputer OS runs it through psh before the first prompt):
 
     command=dcnet worker --headless
 
-License: MITNC-1.0, the same as the repository root.
+License: MITNC-1.1, the same as the repository root.

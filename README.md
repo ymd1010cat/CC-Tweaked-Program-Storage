@@ -41,14 +41,23 @@
 | `dist/release/` | 全部项目的最终发布包，**一个项目恰好一个 zip**（共 7 个） |
 | `dist/SHA256SUMS.txt` | 统一校验索引：`dist/release/` 里每个 zip 的 SHA-256，`sha256sum -c` 可用 |
 | `dist/build/<project>/` | 统一中间产物目录：`dist/build/rpv1/`（rpv1 部署树）、`dist/build/dcnet/dist/`（单文件程序）、`dist/build/dcnet/psh-pkg/`（psh 包）、`dist/build/dcnet/worker-image/`（节点镜像）；全部可重建、gitignored |
+| `dist/deploy/<project>/` | **仅 `--no-package` 部署模式**：不打包，直接把生产部署树写到 `dist/deploy/<project>/`（例如 `dist/deploy/rpv1/core_switch/`）；不产生/不更新任何 zip，也不动 `dist/release/` 与 `dist/SHA256SUMS.txt` |
 
 常用命令：
 
 ```bash
 python tools/build_release.py                  # 全部 7 个项目 -> dist/release + dist/SHA256SUMS.txt
-python tools/build_release.py --clean          # 先清掉受管目录 dist/release、dist/build、索引，再全量构建
+python tools/build_release.py --clean          # 先清掉受管目录 dist/release、dist/build、dist/deploy、索引，再全量构建
 python tools/build_release.py --project dcnet --project rpv1   # 只构建指定项目（可重复）
+python tools/build_release.py --no-package --project rpv1      # 不打包：只出 dist/deploy/rpv1/ 部署树
+python tools/build_release.py --no-package --deploy-dir D:/deploy  # 部署树写到自定义目录（可不打 zip）
 ```
+
+`--no-package`（别名 `--skip-package`）是部署模式：各项目的产物直接落成可复制的目录树
+`dist/deploy/<project>/`，全程不写 zip、不更新 `dist/release/` 和校验索引；`--no-package --clean`
+也只清 `dist/deploy/`，不会碰已有发布包。底层的 `pyromputer-os/tools/release.py --no-package`、
+`release_dcnet.py --no-package`、`rpv1/poc/build-dist.ps1 -NoPackage` 同样支持，`--deploy-dir` /
+`-StageDir` 可改部署树落点。
 
 各项目自己的构建脚本（`pyromputer-os/tools/release.py`、`release_dcnet.py`、`rpv1/poc/build-dist.ps1`）
 仍可单独运行，但它们也统一写入根 `dist/`：不再在 `rpv1/dist/`、`dcnet/dist/`、`pyromputer-os/dist/`
@@ -64,7 +73,7 @@ python tools/build_release.py --project dcnet --project rpv1   # 只构建指定
 | cardkey | `python tools/build_release.py --project cardkey` | `dist/release/cardkey-v2.0.0.zip`：`server/`、`terminal/`（各自的根文件系统布局；`/payload/` 与运行期数据库由现场准备/生成） |
 | pylib | `python tools/build_release.py --project pylib` | `dist/release/pylib-v1.0.0.zip`：`usr/pkgs/python/`（psh 包存储路径，目录名取自 `manifest` 的 `name=python`） |
 | pyroet-os | `python tools/build_release.py --project pyroet-os --out dist/release` | `dist/release/pyroet-os-v1.0.0.zip`：整包就是掌机根文件系统——`startup.lua`、`system/`、`recovery/`、`etc/install.set`、`pkgs/*.app`（示例应用）、`ota/`、`docs/`；解压到 `/` 即可 |
-| rpv1 | `python tools/build_release.py --project rpv1`（内部调 `rpv1/poc/build-dist.ps1`） | `dist/release/rpv1-v1.0.0.zip`：zip 根即整机部署树——库 `rpv.lua` + `rpv/`、`startup.lua`（node2 引导）、`apps/*.lua`（维护列表 [`rpv1/maintained.txt`](rpv1/maintained.txt) 里的 20 个网络基础设施程序：核心/备机路由器、HA 控制、rhtp/http/ftp、监控/面板、路由运维等）、`standalone/`（ender-bridge、wan-sniffer）、`security/`（WPA 原型）、`docs/`（HA/接入/RHTP 文档）、`compat/`、`examples/`、`rpv-bundle.lua`、`install.lua`、`MANIFEST.txt`、`MAINTAINED.txt`、`API.md`、`README.md`、`LICENSE`，没有外层包装目录 |
+| rpv1 | `python tools/build_release.py --project rpv1`（内部调 `rpv1/poc/build-dist.ps1`） | `dist/release/rpv1-v1.0.0.zip`：zip 根即整机部署树——库 `rpv.lua` + `rpv/`、`startup.lua`（node2 引导）、`apps/*.lua`（维护列表 [`rpv1/maintained.txt`](rpv1/maintained.txt) 里的 20 个网络基础设施程序：核心/备机路由器、HA 控制、rhtp/http/ftp、监控/面板、路由运维等）、`core_switch/`（核心交换机 133 的生产根目录：`startup.lua`、`role.txt`、`rpv.lua`、`rpv/*.lua`、`apps/core_router.lua`，内容直接复制到电脑根）、`standalone/`（ender-bridge、wan-sniffer）、`security/`（WPA 原型）、`docs/`（HA/接入/RHTP 文档）、`compat/`、`examples/`、`rpv-bundle.lua`、`install.lua`、`MANIFEST.txt`、`MAINTAINED.txt`、`API.md`、`README.md`、`LICENSE`，没有外层包装目录 |
 | pyromputer-os | `python tools/build_release.py --project pyromputer-os`（内部调 `pyromputer-os/tools/release.py`） | `dist/release/pyromputer-os.zip`：`computer/`（电脑本机盘根）、`system-modules/`（带 `.pkgsys` 的模块介质根）、`fonts/part1/` 与 `fonts/part2/`（两块字形介质根）、`gnome/`（桌面包 → `usr/pkgs/gnome`）、`pkgserver/`（包服务器根）、`resourcepack/psh-cjk-font.zip`（Minecraft 客户端资源包）、`no-craftos/computer/`（无 `craftos` 命令的变体本机盘，共用同一份 `system-modules/`）、`INSTALL.txt` |
 | dcnet | `python tools/build_release.py --project dcnet`（内部调 `pyromputer-os/tools/release_dcnet.py`） | `dist/release/dcnet-v1.3.2.zip`：`dccomp/`（独立运行 → 电脑根下 `/dccomp/`，含 master/worker/screen/bootstrap/install 与 jobs）、`psh-package/usr/pkgs/dcnet/`（psh 包）、`compute-node/`（计算节点根镜像，含 `startup.lua`）、`cloud-server/server.py`（可选参考云服务端）、`INSTALL.txt` |
 
@@ -80,5 +89,5 @@ CI 在 [`.github/workflows/release-builds.yml`](.github/workflows/release-builds
 
 ## 许可证
 
-本仓库以 **MITNC-1.0**（MIT + NO CLAUDE License，源代码可用）发布，详见 [`LICENSE`](LICENSE)。
+本仓库以 **MITNC-1.1**（MIT + No Capture License，源代码可用）发布，详见 [`LICENSE`](LICENSE)。
 第三方组件仍适用其各自的许可证。

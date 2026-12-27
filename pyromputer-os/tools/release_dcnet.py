@@ -3,6 +3,7 @@
 """Build the dcnet release as ONE deployment package.
 
     python pyromputer-os/tools/release_dcnet.py --out dist/release
+    python pyromputer-os/tools/release_dcnet.py --no-package [--deploy-dir DIR]
 
 Build rule: one project, one package.  Output is
 <repository>/dist/release/dcnet-v<version>.zip.  The directories inside it are
@@ -26,6 +27,8 @@ are the one zip.
 Intermediate artifacts are rebuilt under the unified, git-ignored tree
 <repository>/dist/build/dcnet/ (dist/ single-file programs, psh-pkg/, and
 worker-image/); nothing is written into dcnet/ or pyromputer-os/tools/pkgs/.
+With --no-package only the finished deployment tree is written (default
+<repository>/dist/deploy/dcnet/) and no zip is created or updated.
 """
 
 import argparse
@@ -44,6 +47,7 @@ DCNET = REPO / "dcnet"
 BUILD = REPO / "dist" / "build" / "dcnet"
 PKG = BUILD / "psh-pkg"
 WORKER = BUILD / "worker-image"
+DEFAULT_DEPLOY_DIR = REPO / "dist" / "deploy" / "dcnet"
 sys.path.insert(0, str(REPO / "tools"))
 import release_pack                                             # noqa: E402
 
@@ -143,7 +147,7 @@ E. Minecraft client resource pack (only needed for "lang zh")
    in-game glyph media (fonts/part1, fonts/part2). It is a Minecraft client
    resource pack: do NOT copy it into any in-game computer.
 
-The package root carries README.md and LICENSE (MITNC-1.0). The files inside
+The package root carries README.md and LICENSE (MITNC-1.1). The files inside
 the folders are the deployed files; no tests or development tools are shipped.
 """ % {
         "v": version,
@@ -154,7 +158,7 @@ the folders are the deployed files; no tests or development tools are shipped.
     }
 
 
-def build(out, notes_out=None):
+def build(out, notes_out=None, no_package=False, deploy_dir=None):
     # Rebuild the single-file programs, the psh package sources and the node
     # image first, so the package always matches the source tree.
     run(str(HERE / "build_dcnet_pkg.py"))
@@ -163,8 +167,13 @@ def build(out, notes_out=None):
     version = manifest_value(PKG / "manifest", "version")
     package_name = "dcnet-v%s.zip" % version
 
-    os.makedirs(out, exist_ok=True)
-    work = tempfile.mkdtemp(prefix=".release-dcnet-", dir=out)
+    if no_package:
+        deploy_dir = Path(deploy_dir or DEFAULT_DEPLOY_DIR).resolve()
+        os.makedirs(deploy_dir.parent, exist_ok=True)
+        work = tempfile.mkdtemp(prefix=".release-dcnet-", dir=str(deploy_dir.parent))
+    else:
+        os.makedirs(out, exist_ok=True)
+        work = tempfile.mkdtemp(prefix=".release-dcnet-", dir=out)
     try:
         stage = Path(work) / "stage"
         stage.mkdir()
@@ -210,10 +219,20 @@ def build(out, notes_out=None):
         (stage / "INSTALL.txt").write_text(
             install_text(version, sizes), encoding="ascii", newline="\n")
 
-        tmp_zip = Path(work) / package_name
-        release_pack.write_zip(tmp_zip, stage)
-        final = Path(out) / package_name
-        os.replace(tmp_zip, final)
+        if no_package:
+            # Deployment mode: keep the finished production-layout tree under
+            # dist/deploy/<project>/ and create/update no zip at all.
+            if deploy_dir.is_dir():
+                shutil.rmtree(deploy_dir)
+            elif deploy_dir.exists():
+                deploy_dir.unlink()
+            shutil.move(str(stage), str(deploy_dir))
+            final = deploy_dir
+        else:
+            tmp_zip = Path(work) / package_name
+            release_pack.write_zip(tmp_zip, stage)
+            final = Path(out) / package_name
+            os.replace(tmp_zip, final)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -225,6 +244,12 @@ def build(out, notes_out=None):
         notes.parent.mkdir(parents=True, exist_ok=True)
         notes.write_text(body.replace("{{COMMIT}}", commit),
                          encoding="utf-8", newline="\n")
+
+    if no_package:
+        print("release: deployment tree %s (no package written)" % final)
+        print("  dccomp %d B, psh-package %d B, compute-node %d B, cloud-server %d B"
+              % (sizes["dccomp"], sizes["psh"], sizes["node"], sizes["cloud"]))
+        return final
 
     with zipfile.ZipFile(final) as zf:
         members = zf.namelist()
@@ -241,8 +266,12 @@ def main(argv=None):
                         help="directory to write dcnet-v<version>.zip in (default: <repo>/dist/release)")
     parser.add_argument("--notes-out", default=None,
                         help="optional path for the GitHub release body (RELEASE-dcnet.md with commit)")
+    parser.add_argument("--no-package", action="store_true",
+                        help="write only the deployment tree (default dist/deploy/dcnet), no zip")
+    parser.add_argument("--deploy-dir", default=str(DEFAULT_DEPLOY_DIR),
+                        help="deployment tree directory used with --no-package")
     args = parser.parse_args(argv)
-    build(args.out, args.notes_out)
+    build(args.out, args.notes_out, no_package=args.no_package, deploy_dir=args.deploy_dir)
     return 0
 
 

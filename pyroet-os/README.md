@@ -769,7 +769,7 @@ python tools/build_release.py --project pyroet-os --out dist/release
 | `pkgs/<name>.app/**` | `/pkgs/<name>.app/**` | 可选示例应用（files/net/web，不占镜像配额） |
 | `ota/**` | `/ota/**` | 可选；发行端 OTA 服务，不跑在掌机 |
 | `docs/**` | `/docs/**` | README、INSTALL、DECISIONS、P6-design、EXAMPLES 说明 |
-| `LICENSE` | `/LICENSE` | 仓库根 MITNC-1.0 许可证 |
+| `LICENSE` | `/LICENSE` | 仓库根 MITNC-1.1 许可证 |
 
 - **排除** `tests/` 与 `tools/`（开发材料）与 `__pycache__`；其余部署相关文件全部在包内。
 - 成员按路径排序、固定 1980-01-01 时间戳与 0644，同内容重复构建**字节相同**。
