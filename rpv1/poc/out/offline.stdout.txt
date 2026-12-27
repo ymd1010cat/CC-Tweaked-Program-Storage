@@ -161,7 +161,7 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-                                                   max_metric=7                                       max_metric=7                                       max_metric=7 dv_ms=16                              
+                                                   max_metric=7                                       max_metric=7                                       max_metric=7 dv_ms=17                              
 * Read the documentation at                        
 https://www.craftos-pc.cc/docs/.                   
 * Report bugs to                                   
@@ -179,7 +179,7 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
                                                    TEST                                               TEST                                               TEST scale                                         TEST scale                                         TEST scale ok=true                                 
 https://www.craftos-pc.cc/docs/.                   
 * Report bugs to                                   
@@ -197,7 +197,7 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
                                                    TEST                                               TEST                                               TEST services                                      TEST services                                      TEST services ok=true                              
 * Report bugs to                                   
@@ -215,10 +215,10 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-                                                   3.036                                              3.036                                              3.036 [20/host]                                    3.036 [20/host]                                    3.036 [20/host] CFG_SUMMARY                        3.036 [20/host] CFG_SUMMARY                        3.036 [20/host] CFG_SUMMARY warnings=0             
+                                                   3.158                                              3.158                                              3.158 [20/host]                                    3.158 [20/host]                                    3.158 [20/host] CFG_SUMMARY                        3.158 [20/host] CFG_SUMMARY                        3.158 [20/host] CFG_SUMMARY warnings=0             
 https://www.craftos-pc.cc/bugreport.               
                                                    
 TEST util ok=true                                  
@@ -233,11 +233,11 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-                                                   3.038                                              3.038                                              3.038 [20/host]                                    3.038 [20/host]                                    3.038 [20/host] COMPAT                             3.038 [20/host] COMPAT                             3.038 [20/host] COMPAT ok=true                     3.038 [20/host] COMPAT ok=true                     3.038 [20/host] COMPAT ok=true os=CraftOS          3.038 [20/host] COMPAT ok=true os=CraftOS          3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+                                                   3.161                                              3.161                                              3.161 [20/host]                                    3.161 [20/host]                                    3.161 [20/host] COMPAT                             3.161 [20/host] COMPAT                             3.161 [20/host] COMPAT ok=true                     3.161 [20/host] COMPAT ok=true                     3.161 [20/host] COMPAT ok=true os=CraftOS          3.161 [20/host] COMPAT ok=true os=CraftOS          3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
                                                    
 TEST util ok=true                                  
 TEST ip ok=true                                    
@@ -251,11 +251,11 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
                                                    missing=-                                          missing=-                                          missing=- optional=rednet,commands,shell           
 TEST util ok=true                                  
 TEST ip ok=true                                    
@@ -269,13 +269,13 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-                                                   3.042                                              3.042                                              3.042 [20/host]                                    3.042 [20/host]                                    3.042 [20/host] ADDR_WARN_SUMMARY                  3.042 [20/host] ADDR_WARN_SUMMARY                  3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+                                                   3.165                                              3.165                                              3.165 [20/host]                                    3.165 [20/host]                                    3.165 [20/host] ADDR_WARN_SUMMARY                  3.165 [20/host] ADDR_WARN_SUMMARY                  3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 TEST ip ok=true                                    
 TEST route ok=true                                 
 TEST crypto ok=true                                
@@ -287,13 +287,13 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
                                                    loopback=127.0.0.1                                 loopback=127.0.0.1                                 loopback=127.0.0.1 class_private=false             
 TEST route ok=true                                 
 TEST crypto ok=true                                
@@ -305,15 +305,15 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-                                                   3.046                                              3.046                                              3.046 [20/host]                                    3.046 [20/host]                                    3.046 [20/host] DAD_START                          3.046 [20/host] DAD_START                          3.046 [20/host] DAD_START queued=0                 3.046 [20/host] DAD_START queued=0                 3.046 [20/host] DAD_START queued=0 probes=3        3.046 [20/host] DAD_START queued=0 probes=3        
+                                                   3.169                                              3.169                                              3.169 [20/host]                                    3.169 [20/host]                                    3.169 [20/host] DAD_START                          3.169 [20/host] DAD_START                          3.169 [20/host] DAD_START queued=0                 3.169 [20/host] DAD_START queued=0                 3.169 [20/host] DAD_START queued=0 probes=3        3.169 [20/host] DAD_START queued=0 probes=3        
 TEST crypto ok=true                                
 TEST conn ok=true                                  
 TEST wansec ok=true                                
@@ -323,15 +323,15 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
                                                    interval=0.50                                      interval=0.50                                      interval=0.50 policy=detect                        
 TEST conn ok=true                                  
 TEST wansec ok=true                                
@@ -341,17 +341,17 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-                                                   3.049                                              3.049                                              3.049 [20/host]                                    3.049 [20/host]                                    3.049 [20/host] NODE                               3.049 [20/host] NODE                               3.049 [20/host] NODE id=20                         3.049 [20/host] NODE id=20                         3.049 [20/host] NODE id=20 mac=20                  3.049 [20/host] NODE id=20 mac=20                  3.049 [20/host] NODE id=20 mac=20 role=host        3.049 [20/host] NODE id=20 mac=20 role=host        
+                                                   3.174                                              3.174                                              3.174 [20/host]                                    3.174 [20/host]                                    3.174 [20/host] NODE                               3.174 [20/host] NODE                               3.174 [20/host] NODE id=20                         3.174 [20/host] NODE id=20                         3.174 [20/host] NODE id=20 mac=20                  3.174 [20/host] NODE id=20 mac=20                  3.174 [20/host] NODE id=20 mac=20 role=host        3.174 [20/host] NODE id=20 mac=20 role=host        
 TEST wansec ok=true                                
 TEST nat ok=true                                   
 TEST mcast ok=true                                 
@@ -359,17 +359,17 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
                                                    ifaces=0                                           ifaces=0                                           ifaces=0 routes=1                                  ifaces=0 routes=1                                  ifaces=0 routes=1 version=RPV1                     
 TEST nat ok=true                                   
 TEST mcast ok=true                                 
@@ -377,203 +377,203 @@ TEST qos ok=true
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-                                                   3.053                                              3.053                                              3.053 [20/host]                                    3.053 [20/host]                                    3.053 [20/host] CHANNEL_POLICY                     3.053 [20/host] CHANNEL_POLICY                     3.053 [20/host] CHANNEL_POLICY lan=[]              3.053 [20/host] CHANNEL_POLICY lan=[]              
+                                                   3.179                                              3.179                                              3.179 [20/host]                                    3.179 [20/host]                                    3.179 [20/host] CHANNEL_POLICY                     3.179 [20/host] CHANNEL_POLICY                     3.179 [20/host] CHANNEL_POLICY lan=[]              3.179 [20/host] CHANNEL_POLICY lan=[]              
 TEST mcast ok=true                                 
 TEST qos ok=true                                   
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
                                                    fabric_bcast=nil                                   fabric_bcast=nil                                   fabric_bcast=nil fabric_ucast=nil                  fabric_bcast=nil fabric_ucast=nil                  
 TEST qos ok=true                                   
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
                                                    rednet_reserved=65533-65535,0-65499                
 TEST topo ok=true                                  
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-                                                   3.058                                              3.058                                              3.058 [20/host]                                    3.058 [20/host]                                    3.058 [20/host] CHANNEL_AUDIT                      3.058 [20/host] CHANNEL_AUDIT                      3.058 [20/host] CHANNEL_AUDIT conflicts=0          
+                                                   3.184                                              3.184                                              3.184 [20/host]                                    3.184 [20/host]                                    3.184 [20/host] CHANNEL_AUDIT                      3.184 [20/host] CHANNEL_AUDIT                      3.184 [20/host] CHANNEL_AUDIT conflicts=0          
 SCALE_TOPO nodes=100 links=180 merge_ms=31         
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-                                                   3.060                                              3.060                                              3.060 [20/host]                                    3.060 [20/host]                                    3.060 [20/host] HOSTS_LOADED                       3.060 [20/host] HOSTS_LOADED                       3.060 [20/host] HOSTS_LOADED n=1                   3.060 [20/host] HOSTS_LOADED n=1                   3.060 [20/host] HOSTS_LOADED n=1 bad=0             3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+                                                   3.186                                              3.186                                              3.186 [20/host]                                    3.186 [20/host]                                    3.186 [20/host] HOSTS_LOADED                       3.186 [20/host] HOSTS_LOADED                       3.186 [20/host] HOSTS_LOADED n=1                   3.186 [20/host] HOSTS_LOADED n=1                   3.186 [20/host] HOSTS_LOADED n=1 bad=0             3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 SCALE_DV nodes=100 links=100 diameter=7 rounds=8   
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
                                                    path=t_hosts_custom.txt                            
-max_metric=7 dv_ms=16                              
+max_metric=7 dv_ms=17                              
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
                                                    TEST                                               TEST                                               TEST services_hosts                                TEST services_hosts                                TEST services_hosts ok=true                        
 TEST scale ok=true                                 
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
                                                    TEST                                               TEST                                               TEST addr                                          TEST addr                                          TEST addr ok=true                                  
 TEST services ok=true                              
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
                                                    TEST                                               TEST                                               TEST compat                                        TEST compat                                        TEST compat ok=true                                
-3.036 [20/host] CFG_SUMMARY warnings=0             
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.158 [20/host] CFG_SUMMARY warnings=0             
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
 TEST compat ok=true                                
                                                    TEST                                               TEST                                               TEST http_common                                   TEST http_common                                   TEST http_common ok=true                           
-3.038 [20/host] COMPAT ok=true os=CraftOS 1.9      
+3.161 [20/host] COMPAT ok=true os=CraftOS 1.9      
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -581,17 +581,17 @@ TEST compat ok=true
 TEST http_common ok=true                           
                                                    TEST                                               TEST                                               TEST http_server                                   TEST http_server                                   TEST http_server ok=true                           
 missing=- optional=rednet,commands,shell           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -599,17 +599,17 @@ TEST compat ok=true
 TEST http_common ok=true                           
 TEST http_server ok=true                           
                                                    TEST                                               TEST                                               TEST http_client                                   TEST http_client                                   TEST http_client ok=true                           
-3.042 [20/host] ADDR_WARN_SUMMARY warnings=0       
+3.165 [20/host] ADDR_WARN_SUMMARY warnings=0       
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -619,15 +619,15 @@ TEST http_server ok=true
 TEST http_client ok=true                           
                                                    TEST                                               TEST                                               TEST http_secure                                   TEST http_secure                                   TEST http_secure ok=true                           
 loopback=127.0.0.1 class_private=false             
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -637,15 +637,15 @@ TEST http_server ok=true
 TEST http_client ok=true                           
 TEST http_secure ok=true                           
                                                    TEST                                               TEST                                               TEST http_integration                              TEST http_integration                              TEST http_integration ok=true                      
-3.046 [20/host] DAD_START queued=0 probes=3        
+3.169 [20/host] DAD_START queued=0 probes=3        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -657,13 +657,13 @@ TEST http_secure ok=true
 TEST http_integration ok=true                      
                                                    TEST                                               TEST                                               TEST http_hardening                                TEST http_hardening                                TEST http_hardening ok=true                        
 interval=0.50 policy=detect                        
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -675,13 +675,13 @@ TEST http_secure ok=true
 TEST http_integration ok=true                      
 TEST http_hardening ok=true                        
                                                    TEST                                               TEST                                               TEST hosts                                         TEST hosts                                         TEST hosts ok=true                                 
-3.049 [20/host] NODE id=20 mac=20 role=host        
+3.174 [20/host] NODE id=20 mac=20 role=host        
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -695,11 +695,11 @@ TEST http_hardening ok=true
 TEST hosts ok=true                                 
                                                    TEST                                               TEST                                               TEST wan_acl                                       TEST wan_acl                                       TEST wan_acl ok=true                               
 ifaces=0 routes=1 version=RPV1                     
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -713,11 +713,11 @@ TEST http_hardening ok=true
 TEST hosts ok=true                                 
 TEST wan_acl ok=true                               
                                                    TEST                                               TEST                                               TEST router                                        TEST router                                        TEST router ok=true                                
-3.053 [20/host] CHANNEL_POLICY lan=[]              
+3.179 [20/host] CHANNEL_POLICY lan=[]              
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -734,8 +734,8 @@ TEST router ok=true
                                                    TEST                                               TEST                                               TEST rhtp_server                                   TEST rhtp_server                                   TEST rhtp_server ok=true                           
 fabric_bcast=nil fabric_ucast=nil                  
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -752,8 +752,8 @@ TEST router ok=true
 TEST rhtp_server ok=true                           
                                                    TEST                                               TEST                                               TEST rhtp_client                                   TEST rhtp_client                                   TEST rhtp_client ok=true                           
 rednet_reserved=65533-65535,0-65499                
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -769,9 +769,45 @@ TEST wan_acl ok=true
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+                                                   [backup_router]                                    [backup_router]                                    [backup_router] HA_REDSTONE_BAD_SIDE               [backup_router] HA_REDSTONE_BAD_SIDE               [backup_router] HA_REDSTONE_BAD_SIDE value=fron    [backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+3.184 [20/host] CHANNEL_AUDIT conflicts=0          
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
+path=t_hosts_custom.txt                            
+TEST services_hosts ok=true                        
+TEST addr ok=true                                  
+TEST compat ok=true                                
+TEST http_common ok=true                           
+TEST http_server ok=true                           
+TEST http_client ok=true                           
+TEST http_secure ok=true                           
+TEST http_integration ok=true                      
+TEST http_hardening ok=true                        
+TEST hosts ok=true                                 
+TEST wan_acl ok=true                               
+TEST router ok=true                                
+TEST rhtp_server ok=true                           
+TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+                                                   fallback=bottom                                    
+3.186 [20/host] HOSTS_LOADED n=1 bad=0             
+path=t_hosts_custom.txt                            
+TEST services_hosts ok=true                        
+TEST addr ok=true                                  
+TEST compat ok=true                                
+TEST http_common ok=true                           
+TEST http_server ok=true                           
+TEST http_client ok=true                           
+TEST http_secure ok=true                           
+TEST http_integration ok=true                      
+TEST http_hardening ok=true                        
+TEST hosts ok=true                                 
+TEST wan_acl ok=true                               
+TEST router ok=true                                
+TEST rhtp_server ok=true                           
+TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
                                                    TEST                                               TEST                                               TEST backup_router                                 TEST backup_router                                 TEST backup_router ok=true                         
-3.058 [20/host] CHANNEL_AUDIT conflicts=0          
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
 path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
@@ -787,10 +823,10 @@ TEST wan_acl ok=true
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
                                                    TEST                                               TEST                                               TEST core_router_ha                                TEST core_router_ha                                TEST core_router_ha ok=true                        
-3.060 [20/host] HOSTS_LOADED n=1 bad=0             
-path=t_hosts_custom.txt                            
 TEST services_hosts ok=true                        
 TEST addr ok=true                                  
 TEST compat ok=true                                
@@ -805,11 +841,11 @@ TEST wan_acl ok=true
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
                                                    TEST                                               TEST                                               TEST ha_e2e                                        TEST ha_e2e                                        TEST ha_e2e ok=true                                
-path=t_hosts_custom.txt                            
-TEST services_hosts ok=true                        
 TEST addr ok=true                                  
 TEST compat ok=true                                
 TEST http_common ok=true                           
@@ -823,12 +859,12 @@ TEST wan_acl ok=true
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
                                                    TEST                                               TEST                                               TEST pool_iface                                    TEST pool_iface                                    TEST pool_iface ok=true                            
-TEST services_hosts ok=true                        
-TEST addr ok=true                                  
 TEST compat ok=true                                
 TEST http_common ok=true                           
 TEST http_server ok=true                           
@@ -841,13 +877,13 @@ TEST wan_acl ok=true
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
 TEST pool_iface ok=true                            
                                                    HA_CTL                                             HA_CTL                                             HA_CTL status                                      HA_CTL status                                      HA_CTL status mode=STANDBY                         HA_CTL status mode=STANDBY                         HA_CTL status mode=STANDBY role=standby            HA_CTL status mode=STANDBY role=standby            
-TEST addr ok=true                                  
-TEST compat ok=true                                
 TEST http_common ok=true                           
 TEST http_server ok=true                           
 TEST http_client ok=true                           
@@ -859,14 +895,14 @@ TEST wan_acl ok=true
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
 TEST pool_iface ok=true                            
 HA_CTL status mode=STANDBY role=standby            
                                                    vip=10.200.0.1                                     vip=10.200.0.1                                     vip=10.200.0.1 shared=true                         vip=10.200.0.1 shared=true                         
-TEST compat ok=true                                
-TEST http_common ok=true                           
 TEST http_server ok=true                           
 TEST http_client ok=true                           
 TEST http_secure ok=true                           
@@ -877,6 +913,8 @@ TEST wan_acl ok=true
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -884,8 +922,6 @@ TEST pool_iface ok=true
 HA_CTL status mode=STANDBY role=standby            
 vip=10.200.0.1 shared=true                         
                                                    pool=10.200.0.50-10.200.0.150                      pool=10.200.0.50-10.200.0.150                      pool=10.200.0.50-10.200.0.150 master=133           pool=10.200.0.50-10.200.0.150 master=133           
-TEST http_common ok=true                           
-TEST http_server ok=true                           
 TEST http_client ok=true                           
 TEST http_secure ok=true                           
 TEST http_integration ok=true                      
@@ -895,6 +931,8 @@ TEST wan_acl ok=true
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -903,8 +941,6 @@ HA_CTL status mode=STANDBY role=standby
 vip=10.200.0.1 shared=true                         
 pool=10.200.0.50-10.200.0.150 master=133           
                                                    synced=true                                        synced=true                                        synced=true dhcp=false                             synced=true dhcp=false                             synced=true dhcp=false misses=2                    synced=true dhcp=false misses=2                    synced=true dhcp=false misses=2 silent=5.0s        synced=true dhcp=false misses=2 silent=5.0s        
-TEST http_server ok=true                           
-TEST http_client ok=true                           
 TEST http_secure ok=true                           
 TEST http_integration ok=true                      
 TEST http_hardening ok=true                        
@@ -913,6 +949,8 @@ TEST wan_acl ok=true
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -922,8 +960,6 @@ vip=10.200.0.1 shared=true
 pool=10.200.0.50-10.200.0.150 master=133           
 synced=true dhcp=false misses=2 silent=5.0s        
                                                    last_change=3.0s                                   
-TEST http_client ok=true                           
-TEST http_secure ok=true                           
 TEST http_integration ok=true                      
 TEST http_hardening ok=true                        
 TEST hosts ok=true                                 
@@ -931,6 +967,8 @@ TEST wan_acl ok=true
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -941,14 +979,14 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
                                                    HA_CTL                                             HA_CTL                                             HA_CTL status                                      HA_CTL status                                      HA_CTL status mode=STANDBY                         HA_CTL status mode=STANDBY                         HA_CTL status mode=STANDBY role=standby            HA_CTL status mode=STANDBY role=standby            
-TEST http_secure ok=true                           
-TEST http_integration ok=true                      
 TEST http_hardening ok=true                        
 TEST hosts ok=true                                 
 TEST wan_acl ok=true                               
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -960,13 +998,13 @@ synced=true dhcp=false misses=2 silent=5.0s
 last_change=3.0s                                   
 HA_CTL status mode=STANDBY role=standby            
                                                    vip=10.200.0.1                                     vip=10.200.0.1                                     vip=10.200.0.1 shared=true                         vip=10.200.0.1 shared=true                         
-TEST http_integration ok=true                      
-TEST http_hardening ok=true                        
 TEST hosts ok=true                                 
 TEST wan_acl ok=true                               
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -979,12 +1017,12 @@ last_change=3.0s
 HA_CTL status mode=STANDBY role=standby            
 vip=10.200.0.1 shared=true                         
                                                    pool=10.200.0.50-10.200.0.150                      pool=10.200.0.50-10.200.0.150                      pool=10.200.0.50-10.200.0.150 master=133           pool=10.200.0.50-10.200.0.150 master=133           
-TEST http_hardening ok=true                        
-TEST hosts ok=true                                 
 TEST wan_acl ok=true                               
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -998,11 +1036,11 @@ HA_CTL status mode=STANDBY role=standby
 vip=10.200.0.1 shared=true                         
 pool=10.200.0.50-10.200.0.150 master=133           
                                                    synced=true                                        synced=true                                        synced=true dhcp=false                             synced=true dhcp=false                             synced=true dhcp=false misses=2                    synced=true dhcp=false misses=2                    synced=true dhcp=false misses=2 silent=5.0s        synced=true dhcp=false misses=2 silent=5.0s        
-TEST hosts ok=true                                 
-TEST wan_acl ok=true                               
 TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -1017,10 +1055,10 @@ vip=10.200.0.1 shared=true
 pool=10.200.0.50-10.200.0.150 master=133           
 synced=true dhcp=false misses=2 silent=5.0s        
                                                    last_change=3.0s                                   
-TEST wan_acl ok=true                               
-TEST router ok=true                                
 TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -1036,9 +1074,9 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
                                                    HA_CTL                                             HA_CTL                                             HA_CTL status                                      HA_CTL status                                      HA_CTL status mode=STANDBY                         HA_CTL status mode=STANDBY                         HA_CTL status mode=STANDBY role=standby            HA_CTL status mode=STANDBY role=standby            
-TEST router ok=true                                
-TEST rhtp_server ok=true                           
 TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -1055,8 +1093,8 @@ synced=true dhcp=false misses=2 silent=5.0s
 last_change=3.0s                                   
 HA_CTL status mode=STANDBY role=standby            
                                                    vip=10.200.0.1                                     vip=10.200.0.1                                     vip=10.200.0.1 shared=true                         vip=10.200.0.1 shared=true                         
-TEST rhtp_server ok=true                           
-TEST rhtp_client ok=true                           
+[backup_router] HA_REDSTONE_BAD_SIDE value=fron    
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -1074,7 +1112,7 @@ last_change=3.0s
 HA_CTL status mode=STANDBY role=standby            
 vip=10.200.0.1 shared=true                         
                                                    pool=10.200.0.50-10.200.0.150                      pool=10.200.0.50-10.200.0.150                      pool=10.200.0.50-10.200.0.150 master=133           pool=10.200.0.50-10.200.0.150 master=133           
-TEST rhtp_client ok=true                           
+fallback=bottom                                    
 TEST backup_router ok=true                         
 TEST core_router_ha ok=true                        
 TEST ha_e2e ok=true                                
@@ -1149,7 +1187,7 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-                                                   16.021                                             16.021                                             16.021 [20/host]                                   16.021 [20/host]                                   16.021 [20/host] NOT_MINE                          16.021 [20/host] NOT_MINE                          16.021 [20/host] NOT_MINE dst=10.0.2.2             
+                                                   16.959                                             16.959                                             16.959 [20/host]                                   16.959 [20/host]                                   16.959 [20/host] NOT_MINE                          16.959 [20/host] NOT_MINE                          16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST pool_iface ok=true                            
 HA_CTL status mode=STANDBY role=standby            
 vip=10.200.0.1 shared=true                         
@@ -1167,7 +1205,7 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
                                                    TEST                                               TEST                                               TEST dad                                           TEST dad                                           TEST dad ok=true                                   
 HA_CTL status mode=STANDBY role=standby            
 vip=10.200.0.1 shared=true                         
@@ -1185,7 +1223,7 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
                                                    TEST                                               TEST                                               TEST pathview                                      TEST pathview                                      TEST pathview ok=true                              
 vip=10.200.0.1 shared=true                         
@@ -1203,7 +1241,7 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
                                                    TEST                                               TEST                                               TEST dv_multipath                                  TEST dv_multipath                                  TEST dv_multipath ok=true                          
@@ -1221,11 +1259,11 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-                                                   OFFLINE_RESULT                                     OFFLINE_RESULT                                     OFFLINE_RESULT pass=3072                           OFFLINE_RESULT pass=3072                           OFFLINE_RESULT pass=3072 fail=0                    OFFLINE_RESULT pass=3072 fail=0                    OFFLINE_RESULT pass=3072 fail=0 groups=34          
+                                                   TEST                                               TEST                                               TEST rhtp_secure                                   TEST rhtp_secure                                   TEST rhtp_secure ok=true                           
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 HA_CTL status mode=STANDBY role=standby            
@@ -1239,12 +1277,12 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-                                                   OFFLINE_PASS                                       OFFLINE_PASS                                       OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+                                                   OFFLINE_RESULT                                     OFFLINE_RESULT                                     OFFLINE_RESULT pass=3128                           OFFLINE_RESULT pass=3128                           OFFLINE_RESULT pass=3128 fail=0                    OFFLINE_RESULT pass=3128 fail=0                    OFFLINE_RESULT pass=3128 fail=0 groups=35          
 last_change=3.0s                                   
 HA_CTL status mode=STANDBY role=standby            
 vip=10.200.0.1 shared=true                         
@@ -1257,14 +1295,32 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+                                                   OFFLINE_PASS                                       OFFLINE_PASS                                       OFFLINE_PASS 3128                                  
+HA_CTL status mode=STANDBY role=standby            
+vip=10.200.0.1 shared=true                         
+pool=10.200.0.50-10.200.0.150 master=133           
+synced=true dhcp=false misses=2 silent=5.0s        
+last_change=3.0s                                   
+HA_CTL status mode=STANDBY role=standby            
+vip=10.200.0.1 shared=true                         
+pool=10.200.0.50-10.200.0.150 master=133           
+synced=true dhcp=false misses=2 silent=5.0s        
+last_change=3.0s                                   
+TEST ha_ctl ok=true                                
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
+TEST dad ok=true                                   
+TEST pathview ok=true                              
+TEST dv_multipath ok=true                          
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
                                                    OFFLINE_FAIL                                       OFFLINE_FAIL                                       OFFLINE_FAIL 0                                     
-HA_CTL status mode=STANDBY role=standby            
 vip=10.200.0.1 shared=true                         
 pool=10.200.0.50-10.200.0.150 master=133           
 synced=true dhcp=false misses=2 silent=5.0s        
@@ -1275,15 +1331,15 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-                                                   OFFLINE_GROUPS                                     OFFLINE_GROUPS                                     OFFLINE_GROUPS 34                                  
-vip=10.200.0.1 shared=true                         
+                                                   OFFLINE_GROUPS                                     OFFLINE_GROUPS                                     OFFLINE_GROUPS 35                                  
 pool=10.200.0.50-10.200.0.150 master=133           
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
@@ -1293,16 +1349,16 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
+OFFLINE_GROUPS 35                                  
                                                    LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/conn.lua                        LINT_WARN file=rpv/conn.lua                        LINT_WARN file=rpv/conn.lua rule=global?           LINT_WARN file=rpv/conn.lua rule=global?           
-pool=10.200.0.50-10.200.0.150 master=133           
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 HA_CTL status mode=STANDBY role=standby            
@@ -1311,142 +1367,105 @@ pool=10.200.0.50-10.200.0.150 master=133
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-                                                   detail=line                                        detail=line                                        detail=line 39:                                    detail=line 39:                                    detail=line 39: k_ctrl                             detail=line 39: k_ctrl                             detail=line 39: k_ctrl assigned                    detail=line 39: k_ctrl assigned                    detail=line 39: k_ctrl assigned without            detail=line 39: k_ctrl assigned without            detail=line 39: k_ctrl assigned without `local`    
-synced=true dhcp=false misses=2 silent=5.0s        
-last_change=3.0s                                   
-HA_CTL status mode=STANDBY role=standby            
-vip=10.200.0.1 shared=true                         
-pool=10.200.0.50-10.200.0.150 master=133           
-synced=true dhcp=false misses=2 silent=5.0s        
-last_change=3.0s                                   
-TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
-TEST dad ok=true                                   
-TEST pathview ok=true                              
-TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
-OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
-                                                   LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/conn.lua                        LINT_WARN file=rpv/conn.lua                        LINT_WARN file=rpv/conn.lua rule=global?           LINT_WARN file=rpv/conn.lua rule=global?           
-last_change=3.0s                                   
-HA_CTL status mode=STANDBY role=standby            
-vip=10.200.0.1 shared=true                         
-pool=10.200.0.50-10.200.0.150 master=133           
-synced=true dhcp=false misses=2 silent=5.0s        
-last_change=3.0s                                   
-TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
-TEST dad ok=true                                   
-TEST pathview ok=true                              
-TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
-OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
                                                    detail=line                                        detail=line                                        detail=line 1250:                                  detail=line 1250:                                  detail=line 1250: opts                             detail=line 1250: opts                             detail=line 1250: opts assigned                    detail=line 1250: opts assigned                    detail=line 1250: opts assigned without            detail=line 1250: opts assigned without            detail=line 1250: opts assigned without `local`    
+last_change=3.0s                                   
 HA_CTL status mode=STANDBY role=standby            
 vip=10.200.0.1 shared=true                         
 pool=10.200.0.50-10.200.0.150 master=133           
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
 detail=line 1250: opts assigned without `local`    
                                                    LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/crypto.lua                      LINT_WARN file=rpv/crypto.lua                      LINT_WARN file=rpv/crypto.lua rule=global?         LINT_WARN file=rpv/crypto.lua rule=global?         
+HA_CTL status mode=STANDBY role=standby            
 vip=10.200.0.1 shared=true                         
 pool=10.200.0.50-10.200.0.150 master=133           
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
 detail=line 1250: opts assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
                                                    detail=line                                        detail=line                                        detail=line 255:                                   detail=line 255:                                   detail=line 255: salt                              detail=line 255: salt                              detail=line 255: salt assigned                     detail=line 255: salt assigned                     detail=line 255: salt assigned without             detail=line 255: salt assigned without             detail=line 255: salt assigned without `local`     
+vip=10.200.0.1 shared=true                         
 pool=10.200.0.50-10.200.0.150 master=133           
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
 detail=line 1250: opts assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 255: salt assigned without `local`     
                                                    LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/crypto.lua                      LINT_WARN file=rpv/crypto.lua                      LINT_WARN file=rpv/crypto.lua rule=global?         LINT_WARN file=rpv/crypto.lua rule=global?         
+pool=10.200.0.50-10.200.0.150 master=133           
 synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
 detail=line 1250: opts assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 255: salt assigned without `local`     
 LINT_WARN file=rpv/crypto.lua rule=global?         
                                                    detail=line                                        detail=line                                        detail=line 257:                                   detail=line 257:                                   detail=line 257: info                              detail=line 257: info                              detail=line 257: info assigned                     detail=line 257: info assigned                     detail=line 257: info assigned without             detail=line 257: info assigned without             detail=line 257: info assigned without `local`     
+synced=true dhcp=false misses=2 silent=5.0s        
 last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
 detail=line 1250: opts assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
@@ -1454,17 +1473,17 @@ detail=line 255: salt assigned without `local`
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 257: info assigned without `local`     
                                                    LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/crypto.lua                      LINT_WARN file=rpv/crypto.lua                      LINT_WARN file=rpv/crypto.lua rule=global?         LINT_WARN file=rpv/crypto.lua rule=global?         
+last_change=3.0s                                   
 TEST ha_ctl ok=true                                
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
 detail=line 1250: opts assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
@@ -1473,16 +1492,16 @@ LINT_WARN file=rpv/crypto.lua rule=global?
 detail=line 257: info assigned without `local`     
 LINT_WARN file=rpv/crypto.lua rule=global?         
                                                    detail=line                                        detail=line                                        detail=line 286:                                   detail=line 286:                                   detail=line 286: iters                             detail=line 286: iters                             detail=line 286: iters assigned                    detail=line 286: iters assigned                    detail=line 286: iters assigned without            detail=line 286: iters assigned without            detail=line 286: iters assigned without `local`    
-16.021 [20/host] NOT_MINE dst=10.0.2.2             
+TEST ha_ctl ok=true                                
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
 detail=line 1250: opts assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
@@ -1492,15 +1511,15 @@ detail=line 257: info assigned without `local`
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 286: iters assigned without `local`    
                                                    LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/crypto.lua                      LINT_WARN file=rpv/crypto.lua                      LINT_WARN file=rpv/crypto.lua rule=global?         LINT_WARN file=rpv/crypto.lua rule=global?         
+16.959 [20/host] NOT_MINE dst=10.0.2.2             
 TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
 detail=line 1250: opts assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
@@ -1511,14 +1530,14 @@ LINT_WARN file=rpv/crypto.lua rule=global?
 detail=line 286: iters assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
                                                    detail=line                                        detail=line                                        detail=line 288:                                   detail=line 288:                                   detail=line 288: dklen                             detail=line 288: dklen                             detail=line 288: dklen assigned                    detail=line 288: dklen assigned                    detail=line 288: dklen assigned without            detail=line 288: dklen assigned without            detail=line 288: dklen assigned without `local`    
+TEST dad ok=true                                   
 TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
 detail=line 1250: opts assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
@@ -1532,13 +1551,13 @@ detail=line 288: dklen assigned without `local`
                                                    LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/dv.lua                          LINT_WARN file=rpv/dv.lua                          LINT_WARN file=rpv/dv.lua rule=global?             LINT_WARN file=rpv/dv.lua rule=global?             LINT_WARN file=rpv/dv.lua rule=global? detail=line LINT_WARN file=rpv/dv.lua rule=global? detail=line 
  
 
+TEST pathview ok=true                              
 TEST dv_multipath ok=true                          
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
 OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
+OFFLINE_GROUPS 35                                  
 LINT_WARN file=rpv/conn.lua rule=global?           
 detail=line 1250: opts assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
@@ -1549,168 +1568,16 @@ LINT_WARN file=rpv/crypto.lua rule=global?
 detail=line 286: iters assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-                                                   63:                                                63:                                                63: dv_port                                        63: dv_port                                        63: dv_port assigned                               63: dv_port assigned                               63: dv_port assigned without                       63: dv_port assigned without                       63: dv_port assigned without `local`               
-OFFLINE_RESULT pass=3072 fail=0 groups=34          
-OFFLINE_PASS 3072                                  
-OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 1250: opts assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 255: salt assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 257: info assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 286: iters assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-                                                   LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/dv.lua                          LINT_WARN file=rpv/dv.lua                          LINT_WARN file=rpv/dv.lua rule=global?             LINT_WARN file=rpv/dv.lua rule=global?             LINT_WARN file=rpv/dv.lua rule=global? detail=line LINT_WARN file=rpv/dv.lua rule=global? detail=line 
- 
-
-OFFLINE_PASS 3072                                  
-OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 1250: opts assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 255: salt assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 257: info assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 286: iters assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-                                                   65:                                                65:                                                65: dv_interval                                    65: dv_interval                                    65: dv_interval assigned                           65: dv_interval assigned                           65: dv_interval assigned without                   65: dv_interval assigned without                   65: dv_interval assigned without `local`           
-OFFLINE_FAIL 0                                     
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 1250: opts assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 255: salt assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 257: info assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 286: iters assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-                                                   LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/dv.lua                          LINT_WARN file=rpv/dv.lua                          LINT_WARN file=rpv/dv.lua rule=global?             LINT_WARN file=rpv/dv.lua rule=global?             LINT_WARN file=rpv/dv.lua rule=global? detail=line LINT_WARN file=rpv/dv.lua rule=global? detail=line 
- 
-
-OFFLINE_GROUPS 34                                  
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 1250: opts assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 255: salt assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 257: info assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 286: iters assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-                                                   67:                                                67:                                                67: dv_jitter                                      67: dv_jitter                                      67: dv_jitter assigned                             67: dv_jitter assigned                             67: dv_jitter assigned without                     67: dv_jitter assigned without                     67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 39: k_ctrl assigned without `local`    
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 1250: opts assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 255: salt assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 257: info assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 286: iters assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-                                                   LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/dv.lua                          LINT_WARN file=rpv/dv.lua                          LINT_WARN file=rpv/dv.lua rule=global?             LINT_WARN file=rpv/dv.lua rule=global?             LINT_WARN file=rpv/dv.lua rule=global? detail=line LINT_WARN file=rpv/dv.lua rule=global? detail=line 
- 
-
-detail=line 39: k_ctrl assigned without `local`    
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 1250: opts assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 255: salt assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 257: info assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 286: iters assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-                                                   71:                                                71:                                                71: dv_timeout                                     71: dv_timeout                                     71: dv_timeout assigned                            71: dv_timeout assigned                            71: dv_timeout assigned without                    71: dv_timeout assigned without                    71: dv_timeout assigned without `local`            
-LINT_WARN file=rpv/conn.lua rule=global?           
-detail=line 1250: opts assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 255: salt assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 257: info assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 286: iters assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-71: dv_timeout assigned without `local`            
-                                                   LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/dv.lua                          LINT_WARN file=rpv/dv.lua                          LINT_WARN file=rpv/dv.lua rule=global?             LINT_WARN file=rpv/dv.lua rule=global?             LINT_WARN file=rpv/dv.lua rule=global? detail=line LINT_WARN file=rpv/dv.lua rule=global? detail=line 
- 
-
-detail=line 1250: opts assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 255: salt assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 257: info assigned without `local`     
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 286: iters assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-71: dv_timeout assigned without `local`            
 LINT_WARN file=rpv/dv.lua rule=global? detail=line 
                                                    134:                                               134:                                               134: opts                                          134: opts                                          134: opts assigned                                 134: opts assigned                                 134: opts assigned without                         134: opts assigned without                         134: opts assigned without `local`                 
+TEST dv_multipath ok=true                          
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
+OFFLINE_FAIL 0                                     
+OFFLINE_GROUPS 35                                  
+LINT_WARN file=rpv/conn.lua rule=global?           
+detail=line 1250: opts assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 255: salt assigned without `local`     
 LINT_WARN file=rpv/crypto.lua rule=global?         
@@ -1719,17 +1586,17 @@ LINT_WARN file=rpv/crypto.lua rule=global?
 detail=line 286: iters assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-71: dv_timeout assigned without `local`            
 LINT_WARN file=rpv/dv.lua rule=global? detail=line 
 134: opts assigned without `local`                 
                                                    LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/mcast.lua                       LINT_WARN file=rpv/mcast.lua                       LINT_WARN file=rpv/mcast.lua rule=global?          LINT_WARN file=rpv/mcast.lua rule=global?          
+TEST rhtp_secure ok=true                           
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
+OFFLINE_FAIL 0                                     
+OFFLINE_GROUPS 35                                  
+LINT_WARN file=rpv/conn.lua rule=global?           
+detail=line 1250: opts assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 255: salt assigned without `local`     
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 257: info assigned without `local`     
@@ -1738,17 +1605,17 @@ detail=line 286: iters assigned without `local`
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 288: dklen assigned without `local`    
 LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-71: dv_timeout assigned without `local`            
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
 134: opts assigned without `local`                 
 LINT_WARN file=rpv/mcast.lua rule=global?          
-                                                   detail=line                                        detail=line                                        detail=line 26:                                    detail=line 26:                                    detail=line 26: mcast                              detail=line 26: mcast                              detail=line 26: mcast assigned                     detail=line 26: mcast assigned                     detail=line 26: mcast assigned without             detail=line 26: mcast assigned without             detail=line 26: mcast assigned without `local`     
+                                                   detail=line                                        detail=line                                        detail=line 202:                                   detail=line 202:                                   detail=line 202: sport                             detail=line 202: sport                             detail=line 202: sport assigned                    detail=line 202: sport assigned                    detail=line 202: sport assigned without            detail=line 202: sport assigned without            detail=line 202: sport assigned without `local`    
+OFFLINE_RESULT pass=3128 fail=0 groups=35          
+OFFLINE_PASS 3128                                  
+OFFLINE_FAIL 0                                     
+OFFLINE_GROUPS 35                                  
+LINT_WARN file=rpv/conn.lua rule=global?           
+detail=line 1250: opts assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 255: salt assigned without `local`     
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 257: info assigned without `local`     
 LINT_WARN file=rpv/crypto.lua rule=global?         
@@ -1756,110 +1623,296 @@ detail=line 286: iters assigned without `local`
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 288: dklen assigned without `local`    
 LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-71: dv_timeout assigned without `local`            
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
 134: opts assigned without `local`                 
 LINT_WARN file=rpv/mcast.lua rule=global?          
-detail=line 26: mcast assigned without `local`     
-                                                   LINT_RESULT                                        LINT_RESULT                                        LINT_RESULT errors=0                               LINT_RESULT errors=0                               LINT_RESULT errors=0 warnings=50                   LINT_RESULT errors=0 warnings=50                   LINT_RESULT errors=0 warnings=50 files=71          
+detail=line 202: sport assigned without `local`    
+                                                   LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/nat.lua                         LINT_WARN file=rpv/nat.lua                         LINT_WARN file=rpv/nat.lua rule=global?            LINT_WARN file=rpv/nat.lua rule=global?            LINT_WARN file=rpv/nat.lua rule=global? detail=line
+ 
+
+OFFLINE_PASS 3128                                  
+OFFLINE_FAIL 0                                     
+OFFLINE_GROUPS 35                                  
+LINT_WARN file=rpv/conn.lua rule=global?           
+detail=line 1250: opts assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 255: salt assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 257: info assigned without `local`     
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 286: iters assigned without `local`    
 LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 288: dklen assigned without `local`    
 LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-71: dv_timeout assigned without `local`            
+134: opts assigned without `local`                 
+LINT_WARN file=rpv/mcast.lua rule=global?          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+                                                   121:                                               121:                                               121: opts                                          121: opts                                          121: opts assigned                                 121: opts assigned                                 121: opts assigned without                         121: opts assigned without                         121: opts assigned without `local`                 
+OFFLINE_FAIL 0                                     
+OFFLINE_GROUPS 35                                  
+LINT_WARN file=rpv/conn.lua rule=global?           
+detail=line 1250: opts assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 255: salt assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 257: info assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 286: iters assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 288: dklen assigned without `local`    
 LINT_WARN file=rpv/dv.lua rule=global? detail=line 
 134: opts assigned without `local`                 
 LINT_WARN file=rpv/mcast.lua rule=global?          
-detail=line 26: mcast assigned without `local`     
-LINT_RESULT errors=0 warnings=50 files=71          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+                                                   LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/node.lua                        LINT_WARN file=rpv/node.lua                        LINT_WARN file=rpv/node.lua rule=print             LINT_WARN file=rpv/node.lua rule=print             LINT_WARN file=rpv/node.lua rule=print detail=line LINT_WARN file=rpv/node.lua rule=print detail=line 
+ 
+
+OFFLINE_GROUPS 35                                  
+LINT_WARN file=rpv/conn.lua rule=global?           
+detail=line 1250: opts assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 255: salt assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 257: info assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 286: iters assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 288: dklen assigned without `local`    
+LINT_WARN file=rpv/dv.lua rule=global? detail=line 
+134: opts assigned without `local`                 
+LINT_WARN file=rpv/mcast.lua rule=global?          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+                                                   176:                                               176:                                               176: library                                       176: library                                       176: library modules                               176: library modules                               176: library modules should                        176: library modules should                        176: library modules should use                    176: library modules should use                    176: library modules should use node:log           
+LINT_WARN file=rpv/conn.lua rule=global?           
+detail=line 1250: opts assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 255: salt assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 257: info assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 286: iters assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 288: dklen assigned without `local`    
+LINT_WARN file=rpv/dv.lua rule=global? detail=line 
+134: opts assigned without `local`                 
+LINT_WARN file=rpv/mcast.lua rule=global?          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+                                                   LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/node.lua                        LINT_WARN file=rpv/node.lua                        LINT_WARN file=rpv/node.lua rule=global?           LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1250: opts assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 255: salt assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 257: info assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 286: iters assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 288: dklen assigned without `local`    
+LINT_WARN file=rpv/dv.lua rule=global? detail=line 
+134: opts assigned without `local`                 
+LINT_WARN file=rpv/mcast.lua rule=global?          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+                                                   detail=line                                        detail=line                                        detail=line 1120:                                  detail=line 1120:                                  detail=line 1120: ttl                              detail=line 1120: ttl                              detail=line 1120: ttl assigned                     detail=line 1120: ttl assigned                     detail=line 1120: ttl assigned without             detail=line 1120: ttl assigned without             detail=line 1120: ttl assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 255: salt assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 257: info assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 286: iters assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 288: dklen assigned without `local`    
+LINT_WARN file=rpv/dv.lua rule=global? detail=line 
+134: opts assigned without `local`                 
+LINT_WARN file=rpv/mcast.lua rule=global?          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1120: ttl assigned without `local`     
+                                                   LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/services.lua                    LINT_WARN file=rpv/services.lua                    LINT_WARN file=rpv/services.lua rule=global?       LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 255: salt assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 257: info assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 286: iters assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 288: dklen assigned without `local`    
+LINT_WARN file=rpv/dv.lua rule=global? detail=line 
+134: opts assigned without `local`                 
+LINT_WARN file=rpv/mcast.lua rule=global?          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1120: ttl assigned without `local`     
+LINT_WARN file=rpv/services.lua rule=global?       
+                                                   detail=line                                        detail=line                                        detail=line 176:                                   detail=line 176:                                   detail=line 176: now                               detail=line 176: now                               detail=line 176: now assigned                      detail=line 176: now assigned                      detail=line 176: now assigned without              detail=line 176: now assigned without              detail=line 176: now assigned without `local`      
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 257: info assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 286: iters assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 288: dklen assigned without `local`    
+LINT_WARN file=rpv/dv.lua rule=global? detail=line 
+134: opts assigned without `local`                 
+LINT_WARN file=rpv/mcast.lua rule=global?          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1120: ttl assigned without `local`     
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 176: now assigned without `local`      
+                                                   LINT_WARN                                          LINT_WARN                                          LINT_WARN file=rpv/services.lua                    LINT_WARN file=rpv/services.lua                    LINT_WARN file=rpv/services.lua rule=global?       LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 257: info assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 286: iters assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 288: dklen assigned without `local`    
+LINT_WARN file=rpv/dv.lua rule=global? detail=line 
+134: opts assigned without `local`                 
+LINT_WARN file=rpv/mcast.lua rule=global?          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1120: ttl assigned without `local`     
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 176: now assigned without `local`      
+LINT_WARN file=rpv/services.lua rule=global?       
+                                                   detail=line                                        detail=line                                        detail=line 327:                                   detail=line 327:                                   detail=line 327: opts                              detail=line 327: opts                              detail=line 327: opts assigned                     detail=line 327: opts assigned                     detail=line 327: opts assigned without             detail=line 327: opts assigned without             detail=line 327: opts assigned without `local`     
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 286: iters assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 288: dklen assigned without `local`    
+LINT_WARN file=rpv/dv.lua rule=global? detail=line 
+134: opts assigned without `local`                 
+LINT_WARN file=rpv/mcast.lua rule=global?          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1120: ttl assigned without `local`     
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 176: now assigned without `local`      
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 327: opts assigned without `local`     
+                                                   LINT_RESULT                                        LINT_RESULT                                        LINT_RESULT errors=0                               LINT_RESULT errors=0                               LINT_RESULT errors=0 warnings=19                   LINT_RESULT errors=0 warnings=19                   LINT_RESULT errors=0 warnings=19 files=73          
+detail=line 286: iters assigned without `local`    
+LINT_WARN file=rpv/crypto.lua rule=global?         
+detail=line 288: dklen assigned without `local`    
+LINT_WARN file=rpv/dv.lua rule=global? detail=line 
+134: opts assigned without `local`                 
+LINT_WARN file=rpv/mcast.lua rule=global?          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1120: ttl assigned without `local`     
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 176: now assigned without `local`      
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 327: opts assigned without `local`     
+LINT_RESULT errors=0 warnings=19 files=73          
                                                    LINT_ERRORS                                        LINT_ERRORS                                        LINT_ERRORS 0                                      
 LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 286: iters assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
 detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-71: dv_timeout assigned without `local`            
 LINT_WARN file=rpv/dv.lua rule=global? detail=line 
 134: opts assigned without `local`                 
 LINT_WARN file=rpv/mcast.lua rule=global?          
-detail=line 26: mcast assigned without `local`     
-LINT_RESULT errors=0 warnings=50 files=71          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1120: ttl assigned without `local`     
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 176: now assigned without `local`      
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 327: opts assigned without `local`     
+LINT_RESULT errors=0 warnings=19 files=73          
 LINT_ERRORS 0                                      
-                                                   LINT_WARNINGS                                      LINT_WARNINGS                                      LINT_WARNINGS 50                                   
-detail=line 286: iters assigned without `local`    
-LINT_WARN file=rpv/crypto.lua rule=global?         
+                                                   LINT_WARNINGS                                      LINT_WARNINGS                                      LINT_WARNINGS 19                                   
 detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-71: dv_timeout assigned without `local`            
 LINT_WARN file=rpv/dv.lua rule=global? detail=line 
 134: opts assigned without `local`                 
 LINT_WARN file=rpv/mcast.lua rule=global?          
-detail=line 26: mcast assigned without `local`     
-LINT_RESULT errors=0 warnings=50 files=71          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1120: ttl assigned without `local`     
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 176: now assigned without `local`      
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 327: opts assigned without `local`     
+LINT_RESULT errors=0 warnings=19 files=73          
 LINT_ERRORS 0                                      
-LINT_WARNINGS 50                                   
-                                                   LINT_FILES                                         LINT_FILES                                         LINT_FILES 71                                      
-LINT_WARN file=rpv/crypto.lua rule=global?         
-detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-71: dv_timeout assigned without `local`            
+LINT_WARNINGS 19                                   
+                                                   LINT_FILES                                         LINT_FILES                                         LINT_FILES 73                                      
 LINT_WARN file=rpv/dv.lua rule=global? detail=line 
 134: opts assigned without `local`                 
 LINT_WARN file=rpv/mcast.lua rule=global?          
-detail=line 26: mcast assigned without `local`     
-LINT_RESULT errors=0 warnings=50 files=71          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1120: ttl assigned without `local`     
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 176: now assigned without `local`      
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 327: opts assigned without `local`     
+LINT_RESULT errors=0 warnings=19 files=73          
 LINT_ERRORS 0                                      
-LINT_WARNINGS 50                                   
-LINT_FILES 71                                      
+LINT_WARNINGS 19                                   
+LINT_FILES 73                                      
                                                    TEST_DONE                                          
-detail=line 288: dklen assigned without `local`    
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-63: dv_port assigned without `local`               
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-65: dv_interval assigned without `local`           
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-67: dv_jitter assigned without `local`             
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
-71: dv_timeout assigned without `local`            
-LINT_WARN file=rpv/dv.lua rule=global? detail=line 
 134: opts assigned without `local`                 
 LINT_WARN file=rpv/mcast.lua rule=global?          
-detail=line 26: mcast assigned without `local`     
-LINT_RESULT errors=0 warnings=50 files=71          
+detail=line 202: sport assigned without `local`    
+LINT_WARN file=rpv/nat.lua rule=global? detail=line
+121: opts assigned without `local`                 
+LINT_WARN file=rpv/node.lua rule=print detail=line 
+176: library modules should use node:log           
+LINT_WARN file=rpv/node.lua rule=global?           
+detail=line 1120: ttl assigned without `local`     
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 176: now assigned without `local`      
+LINT_WARN file=rpv/services.lua rule=global?       
+detail=line 327: opts assigned without `local`     
+LINT_RESULT errors=0 warnings=19 files=73          
 LINT_ERRORS 0                                      
-LINT_WARNINGS 50                                   
-LINT_FILES 71                                      
+LINT_WARNINGS 19                                   
+LINT_FILES 73                                      
 TEST_DONE                                          
                                                    >                                                  >                                                  >                                                  

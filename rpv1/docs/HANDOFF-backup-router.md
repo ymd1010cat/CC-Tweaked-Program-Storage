@@ -23,7 +23,7 @@
 
 | 角色 | 机器 | 程序 | 关键职责 |
 | --- | --- | --- | --- |
-| 主交换机 | **133 号机** | `rpv1/poc/apps/core_router.lua` | 核心内网转发 + 末影公网出口；底部红石启动锁；静态 ARP 表；公网→核心内网隔离；内置 `RPV1-HA/1` **应答器** |
+| 主交换机 | **133 号机** | `rpv1/poc/apps/core_router.lua` | 核心内网转发 + 末影公网出口；可配置红石启动锁（默认底部，可改监听面或禁用）；静态 ARP 表；公网→核心内网隔离；内置 `RPV1-HA/1` **应答器** |
 | 根服务器 | **134 号机** | 基础服务（DNS/目录/文件等，不在本文范围） | 提供服务网段地址；**不参与** HA 选举，也不监听 6710 |
 | 备用交换机 | **灰羊总署** | `rpv1/poc/apps/backup_router.lua` | 共享 VIP 待机；每 5 s 同步配置；静默满 3 个 5 s 周期（15 s）→ 接管 DHCP + 免费 ARP；主恢复即回切 |
 
@@ -80,7 +80,7 @@
 | 步 | 动作 | 代码 | 日志 |
 | --- | --- | --- | --- |
 | 0 | 打印启动横幅 | `:1319` | `CORE_ROUTER_BOOT` |
-| 1 | **底部红石硬锁**（无超时、无 override），未通电时 `os.sleep(0.5)` 轮询 | `:591` `wait_for_redstone`，调用点 `:1323` | `CORE_ROUTER_REDSTONE_WAIT` / `CORE_ROUTER_REDSTONE_ON` |
+| 1 | **红石启动锁**：默认底部，`role.txt` 的 `redstone_side=front|back|left|right|top|bottom` 改监听面，`none/off/disabled/false/0` 或 `opts.redstone_side=false` 禁用；选定面未通电时 `os.sleep(0.5)` 轮询、无超时 | `wait_for_redstone` / `resolve_redstone_side`，调用点在 `setup_router` 最前 | `CORE_ROUTER_REDSTONE_WAIT` / `CORE_ROUTER_REDSTONE_ON side=..` / 禁用 `CORE_ROUTER_REDSTONE_SKIP side=none` / 非法值 `CORE_ROUTER_REDSTONE_BAD_SIDE ... fallback=bottom` |
 | 2 | 读 `/disk/static_ip.conf` 并全量校验后原子提交；坏文件保留旧表 | `:377` `load_static_ips`、`:444` `apply_static_ips`，调用点 `:1330` 起 | `CORE_ROUTER_STATIC_LOAD` / `CORE_ROUTER_STATIC_SKIP` / `CORE_ROUTER_STATIC_APPLY_FAIL` |
 | 3 | 5 秒 mtime 热重载 watcher | `:537` `start_watcher`，`RELOAD_INTERVAL = 5`（`:130`） | `CORE_ROUTER_STATIC_WATCH` / `CORE_ROUTER_STATIC_RELOAD` |
 | 3b | **池接口**（可选）：`opts.pool_iface` / `cfg.pool_iface` 存在时建跨网段接口 + 路由 | `:814` `enable_pool_iface`，调用点 `:1354-1366` | `CORE_ROUTER_POOL_IFACE_READY` / `CORE_ROUTER_POOL_IFACE_SKIP err=..`（见 2.5） |
@@ -452,8 +452,8 @@ ARP 拦截重新生效。回切是**立即**的，没有迟滞；防抖靠 `cool
 | --- | --- | --- |
 | 末影 Modem | 主备各一块，接在**同一侧**（默认 `left`）、**同一频道**（默认 `241`）、同一末影 wire | `M.IFACE_SIDE="left"`、`M.IFACE_CHANNEL=241`（`backup_router.lua:97-99`） |
 | 网卡 MTU | 256（`boot()` 里写死 256；role.txt 里显式给） | `backup_router.M.boot` 的 `rpv.node_new` |
-| 底部红石锁 | 两台都要：`rs.getInput("bottom")` 为真才继续；**无超时、无 override** | `core_router.wait_for_redstone`、`backup_router.wait_for_redstone` |
-| 红石锁语义 | 只在**启动时**检查；运行中关红石不会停机（不是 kill switch） | `backup_router.start_router` 里的单次 `wait_for_redstone` 调用 |
+| 红石启动锁 | 默认两台都在**底部**：`rs.getInput("bottom")` 为真才继续，选定面时无超时；`role.txt` 写 `redstone_side=<面>` 可改监听面，写 `redstone_side=none`（或 off/disabled/false/0）禁用。`opts.redstone_side` 优先于 role.txt，非法值回落 bottom 并记 `*_REDSTONE_BAD_SIDE` | `core_router.resolve_redstone_side` / `wait_for_redstone`、`backup_router.options` / `wait_for_redstone` |
+| 红石锁语义 | 只在**启动时**检查；运行中关红石不会停机（不是 kill switch）。禁用只跳过启动锁，之后的路由/隔离/HA/DHCP 照常启动；运行期依然没有远程开关 | 两侧 `start_router` / `setup_router` 的单次 `wait_for_redstone` 调用 |
 | 频道冲突 | 公网口频道必须落在 `wan_acl` 默认带内（`200..299`）：默认已由 `4001` 改为 **`241`** | `wan_acl.lua` `DEFAULT_BAND = {200, 299}`；`backup_router.lua` `M.IFACE_CHANNEL = 241` |
 
 ### 6.2 软件清单（拷进电脑的相对路径）
@@ -555,8 +555,10 @@ rpv_mtu=256
 | 关键字 | 出现位置 | 含义 / 期望 | 缺失时先看 |
 | --- | --- | --- | --- |
 | `CORE_ROUTER_BOOT` | 133 | 启动开始 | startup.lua 有没有执行 |
-| `CORE_ROUTER_REDSTONE_WAIT` → `CORE_ROUTER_REDSTONE_ON` | 133 | 红石锁等到了 | 底部红石信号 |
-| `HA_REDSTONE_LOCK` → `HA_REDSTONE_ON` | 备机 | 同上（备机前缀不同） | 底部红石信号 |
+| `CORE_ROUTER_REDSTONE_WAIT` → `CORE_ROUTER_REDSTONE_ON side=..` | 133 | 所配监听面的红石锁等到了（默认 bottom） | 对应面的红石信号 / `role.txt` 的 `redstone_side` |
+| `HA_REDSTONE_LOCK` → `HA_REDSTONE_ON side=..` | 备机 | 同上（备机前缀不同） | 对应面的红石信号 / `redstone_side` |
+| `CORE_ROUTER_REDSTONE_SKIP side=none` / `HA_REDSTONE_SKIP side=none` | 133 / 备机 | 启动锁已按配置禁用，服务继续启动 | 期望锁生效却出现本行时检查 `redstone_side` 是否为 none/off/disabled/false/0 |
+| `CORE_ROUTER_REDSTONE_BAD_SIDE` / `HA_REDSTONE_BAD_SIDE value=.. fallback=bottom` | 133 / 备机 | `redstone_side` 非法，已安全回落到底部 | 改成 front/back/left/right/top/bottom 或 none |
 | `CORE_ROUTER_STATIC_LOAD count=N` | 133 | 静态表装上了 | `/disk/static_ip.conf` 缺失/格式错 |
 | `CORE_ROUTER_NAT_HOOK mode=rpv` | 133 | 隔离 hook 挂到了 rpv | 若 `mode=node` 或 `ISOLATION_UNAVAILABLE`，检查 rpv 表 |
 | `STANDBY_DHCP_OFF` | 备机 | 待机确认没在发租约 | 若报 `pool=...` 说明它曾起过 DHCP，已被停 |

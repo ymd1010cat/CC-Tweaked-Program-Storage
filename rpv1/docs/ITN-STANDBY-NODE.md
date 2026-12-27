@@ -35,7 +35,7 @@
 
 1. 一台 CraftOS 电脑（备机本体），电脑 ID 记下来写进台账。
 2. 末影 Modem 一块，接在 `left`（或按 §2 统一改并同步改 `role.txt` 的 `iface` 行第 4 段）。
-3. 底部红石锁：`rs.getInput("bottom")` 为真才继续启动。**无超时、无 override**，且只在启动时检查一次。
+3. 红石启动锁：默认底部 `rs.getInput("bottom")` 为真才继续启动，选定面时无超时；`role.txt` 的 `redstone_side=front|back|left|right|top|bottom` 可改监听面，`redstone_side=none`（或 off/disabled/false/0）禁用。只在启动时检查一次。
 4. 软盘/硬盘（可选）：只用于放 `/disk/ha_ctl.cmd`，不是必需品。
 
 ## 4. 软件清单（拷进备机根目录）
@@ -114,7 +114,7 @@ setup_router(node, rpv, {
 1. **贴盘**：按 §4 的文件树拷齐，`rpv/` 与 `apps/` 分目录。
 2. **写 `role.txt`**：选 §5 的形态；`iface` 的 side/channel 与 §2 计划一致。
 3. **插末影 Modem**：`left`，频道 `241`（与 133 同一末影 wire）。
-4. **接红石锁**：底部输入接一个可控红石源；拉闸前不要通电。
+4. **接红石锁**：按 `role.txt` 的 `redstone_side`（默认底部）在对应面接可控红石源；拉闸前不要通电。若配置 `redstone_side=none`，启动时记 `HA_REDSTONE_SKIP side=none` 并直接继续。
 5. **上电**：先看见红石锁等待，再看见 `HA_*` 日志（§7）。
 6. **等一轮同步**：5 秒一次 SYNC；第一轮回来后会拿到 `pool_start/pool_end/lease_time/gateway/dns/prefix/dhcp_port` 七项。
 7. **确认待机**：`ha_ctl status`（或 `/disk/ha_ctl.cmd` 写 `status`）应报 `STANDBY`。
@@ -179,7 +179,7 @@ master=<VIP|-> synced=<true|false> dhcp=<true|false> misses=<n> silent=<sec>s la
    `master/to/nonce` 只防串包，不防冒充。**不要把 6710 暴露到不该看到的网段**。
 2. **单向断链分区未解**：拔线（而不是拔电）会让备机 15 s 后接管，而 133 还在发租约，两边可能发同一个 IP。
 3. **备机不持久化**：重启即待机，重新同步前主机掉线会连续记 `TAKEOVER_ABORT reason=no_synced_config`。
-4. **红石锁不是 kill switch**：只在启动时检查一次；运行中关红石不会停机。
+4. **红石锁不是 kill switch**：只在启动时检查一次；运行中关红石不会停机。禁用启动锁也不影响 HA/DHCP/防火墙，运行期没有远程开关。
 5. **末影公网口频道已改到带内 `241`**（"备机换频道"方案）：`wan_acl` 默认只放行 `200..299`，
    旧文档里的 `4001` 在带外会被默认策略拦掉；两台 HA 节点必须用**同一个**频道，并与 133 一致。
    确实要用带外频道时，两台上都要 `acl:allow(<ch>)`，否则会一直 `HA_SEND_FAIL` / `HA_SYNC_MISS`。
@@ -190,7 +190,7 @@ master=<VIP|-> synced=<true|false> dhcp=<true|false> misses=<n> silent=<sec>s la
 
 | 现象 | 先查 | 说明 |
 | --- | --- | --- |
-| 开机卡住无输出 | `rs.getInput("bottom")` | 红石锁未满足；无超时，必须给信号 |
+| 开机卡住无输出 | `rs.getInput(<redstone_side，默认 bottom>)` | 对应面红石锁未满足；检查接线或把 `redstone_side` 改成通电的面 / `none` |
 | `TAKEOVER_DISABLED vip_not_local` | `role.txt` 的 `iface` cidr | VIP 必须是本机地址，否则接管必成黑洞 |
 | `HA_SYNC_MISS` 一直涨到 3 但没接管 | 是否 `synced=yes` | 没有同步配置就不接管（防脑裂） |
 | 能同步但接管后客户端拿不到 IP | 池是否在本机接口网段内 | 见 §5.3；或主机侧池写错 |

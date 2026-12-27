@@ -243,7 +243,10 @@ core switch: startup.lua, role.txt (app=core_router, LAN right 192.168.1.1/24,
 PUBLIC left 10.200.0.1/24, DHCP pool 10.200.0.50-10.200.0.150), rpv.lua,
 rpv/*.lua and apps/core_router.lua. Copy the CONTENTS of core_switch/ to the
 ROOT of the core switch computer, wire the modems as role.txt says, power the
-BOTTOM redstone input, then reboot. Success ends with CORE_ROUTER_READY.
+configured startup redstone face (redstone_side, default bottom; set it to
+front/back/left/right/top to change the face, or none/off/disabled to disable
+the startup lock), then reboot. Success ends with CORE_ROUTER_READY; a
+disabled lock logs CORE_ROUTER_REDSTONE_SKIP side=none.
 
 ## Option C - let the installer do it
 

@@ -9,8 +9,11 @@ What this file is
 
   Four jobs, in this order:
 
-  1. Startup lock. The BOTTOM redstone input must be powered. Nothing below the
-     lock runs while it is off: no DHCP, no sync task, no hooks.
+  1. Startup lock. The configured redstone input (default BOTTOM) must be
+     powered. redstone_side=<front|back|left|right|top|bottom> changes the
+     face; redstone_side=none/off/disabled/false/0 (or opts.redstone_side=false)
+     disables the lock. Nothing below the lock runs while it is off: no DHCP,
+     no sync task, no hooks.
   2. Firewall. An RPV1 input hook in front of rpv.nat_input_hook drops every
      packet whose destination is inside 192.168.0.0/16 when it arrives from the
      public zone (the 10.200.0.0/24 wire) or carries a public source address.
@@ -169,6 +172,27 @@ local function positive(value, fallback)
     local n = tonumber(value)
     if not n or n <= 0 then return fallback end
     return n
+end
+
+local REDSTONE_SIDES = {
+    bottom = true, top = true, left = true, right = true, front = true, back = true,
+}
+local REDSTONE_OFF = {
+    none = true, off = true, disabled = true, ["false"] = true, ["0"] = true,
+}
+
+-- Same value rules as core_router.lua: a CC side name is kept, nil keeps the
+-- default bottom, false/0/none/off/disabled maps to "none" (lock skipped).
+function M.normalize_redstone_side(value)
+    if value == nil then return M.REDSTONE_SIDE end
+    if value == false or value == 0 then return "none" end
+    if type(value) == "string" then
+        local v = value:match("^%s*(.-)%s*$"):lower()
+        if REDSTONE_OFF[v] then return "none" end
+        if REDSTONE_SIDES[v] then return v end
+        return nil, "invalid redstone_side '" .. v .. "'"
+    end
+    return nil, "redstone_side must be a side name, none/off, or false"
 end
 
 -- every HA timestamp goes through the runtime clock. opts.clock (or rt.clock,
@@ -639,8 +663,15 @@ function M.install_arp_guard(node, rpv)
 end
 
 -- ===== options ==============================================================
-function M.options(opts)
+function M.options(opts, node)
     local base = opts or {}
+    local cfg = type(node) == "table" and type(node.cfg) == "table" and node.cfg or {}
+    local raw_redstone = pick(base, "redstone_side", pick(cfg, "redstone_side", M.REDSTONE_SIDE))
+    local redstone_side, redstone_err = M.normalize_redstone_side(raw_redstone)
+    if not redstone_side then
+        redstone_side = M.REDSTONE_SIDE
+        log(node, "HA_REDSTONE_BAD_SIDE value=%s fallback=%s", tostring(raw_redstone), M.REDSTONE_SIDE)
+    end
     local o = {
         role = tostring(pick(base, "role", "standby")),
         master_ip = tostring(pick(base, "master_ip", M.MASTER_IP)),
@@ -656,7 +687,7 @@ function M.options(opts)
         announce_burst = tonumber(pick(base, "announce_burst", M.ANNOUNCE_BURST)) or 0,
         announce_gap = tonumber(pick(base, "announce_gap", M.ANNOUNCE_GAP)) or 0,
         cooldown = tonumber(pick(base, "cooldown", M.TAKEOVER_COOLDOWN)) or 0,
-        redstone_side = pick(base, "redstone_side", M.REDSTONE_SIDE),
+        redstone_side = redstone_side,
         firewall = pick(base, "firewall", true),
         responder = pick(base, "responder", nil),
         clock = pick(base, "clock", nil),
@@ -664,7 +695,7 @@ function M.options(opts)
     o.fail_limit = floor(o.fail_limit)
     if not o.sync_port or o.sync_port < 1 or o.sync_port > 65535 then o.sync_port = M.SYNC_PORT end
     if not o.channel or o.channel < 1 then o.channel = M.IFACE_CHANNEL end
-    if o.redstone_side == false then o.redstone_side = "none" end
+    if redstone_err then o.redstone_error = redstone_err end
     if o.responder == nil then o.responder = (o.role == "primary") end
     if type(o.clock) ~= "function" then o.clock = nil end
     return o
@@ -682,9 +713,10 @@ function M.redstone_input(side)
     return value and true or false
 end
 
--- blocks until the BOTTOM face is powered; there is no timeout and no override.
--- M.redstone_ready makes the second call (boot -> start_router) a no-op so the
--- opening is logged exactly once.
+-- Blocks until the configured face is powered (default BOTTOM), or returns
+-- immediately and logs HA_REDSTONE_SKIP when the lock is disabled. There is no
+-- timeout while a face is selected. M.redstone_ready makes the second call
+-- (boot -> start_router) a no-op so the opening is logged exactly once.
 function M.wait_for_redstone(node, side)
     local lock_side = side or M.REDSTONE_SIDE
     if M.redstone_ready then return true end
@@ -1110,7 +1142,7 @@ function M.start_router(node, rpv, opts)
         return nil, "rpv is missing " .. table.concat(missing, ",")
     end
 
-    local opt = M.options(opts or {})
+    local opt = M.options(opts or {}, node)
     local standby = (opt.role ~= "primary")
     if standby and type(rpv.dhcp_server_start) ~= "function" then
         return nil, "rpv.dhcp_server_start is required"

@@ -74,10 +74,18 @@ core_switch/                 ← 把这个文件夹的内容复制到核心交�
 `role.txt` 的源模板是 [`deploy/core_switch/role.txt`](deploy/core_switch/role.txt)：`role=router`、
 `app=core_router`、`iface=right|LAN|192.168.1.1/24|4100|256`、
 `iface=left|PUBLIC|10.200.0.1/24|241|256`、`dhcp_pool=10.200.0.50-10.200.0.150`、`dhcp_gw/dhcp_dns=10.200.0.1`、
-`dhcp_lease=600`、`dhcp_port=6700`。部署时把 `core_switch/` 的**内容**复制到目标电脑根目录
+`dhcp_lease=600`、`dhcp_port=6700`、`redstone_side=bottom`。部署时把 `core_switch/` 的**内容**复制到目标电脑根目录
 （CraftOS-PC 为对应 `computer/<id>/`），接好 `right` 有线 LAN 与 `left` 末影 Modem（频道 `241`），
-给底部红石锁通电后重启。看到 `CORE_ROUTER_READY ...` 即就绪；静态 ARP 表放 `/disk/static_ip.conf`（可选）。
+给所配方向（默认底部）的红石锁通电后重启。看到 `CORE_ROUTER_READY ...` 即就绪；静态 ARP 表放 `/disk/static_ip.conf`（可选）。
 现场网段/接口不同时只改目标机上的 `/role.txt`；`iface=` 改动要重启。
+
+**启动红石锁可在 `role.txt` 改监听面或禁用，不用改代码**：`redstone_side=bottom|top|left|right|front|back`
+选监听面（默认 `bottom`，大小写不敏感）；`redstone_side=none|off|disabled|false|0` 禁用启动锁，
+日志记 `CORE_ROUTER_REDSTONE_SKIP side=none`；非法值会记 `CORE_ROUTER_REDSTONE_BAD_SIDE` 并回落到
+安全的 `bottom`。代码调用可用 `core.setup_router(node, rpv, { redstone_side = "front" })` 或
+`{ redstone_side = false }`（`opts.redstone_side` 优先于 `role.txt`）。备机 `backup_router.lua` 同步支持
+同样的 `redstone_side` 规则（禁用日志为 `HA_REDSTONE_SKIP`）。锁仍然只在启动时检查一次，运行中关红石
+不会停机；禁用只跳过启动检查，其余路由/隔离/HA/DHCP 逻辑不受影响。
 
 不想先打 zip 时用部署模式（只生成生产部署树，不进行打包）：
 

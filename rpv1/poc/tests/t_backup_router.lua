@@ -315,6 +315,15 @@ T.eq(BR.options({ interval = "x" }).interval, 5, "a non-numeric interval falls b
 T.eq(BR.options({ fail_limit = -2 }).fail_limit, 3, "a negative fail_limit falls back")
 T.eq(BR.options({ channel = 0 }).channel, 241, "channel 0 falls back")
 T.eq(BR.options({ redstone_side = "left" }).redstone_side, "left", "a side name is kept")
+T.eq(BR.options({}, { cfg = { redstone_side = "front" } }).redstone_side, "front",
+    "role.txt redstone_side=front reaches backup options")
+T.eq(BR.options({ redstone_side = "off" }).redstone_side, "none", "off disables the backup lock")
+T.eq(BR.options({ redstone_side = "DISABLED" }).redstone_side, "none", "disabled is case-insensitive")
+T.eq(BR.options({ redstone_side = false }, { cfg = { redstone_side = "front" } }).redstone_side, "none",
+    "opts.redstone_side=false overrides role.txt")
+local bad_rs = BR.options({ redstone_side = "fron" })
+T.eq(bad_rs.redstone_side, "bottom", "an invalid redstone_side falls back to bottom")
+T.ok(bad_rs.redstone_error ~= nil, "an invalid redstone_side carries a reason")
 
 -- ===== the takeover rule ====================================================
 local function rt_eval(extra)

@@ -434,6 +434,45 @@ T.eq(#lnode2.binds, 0, "nothing is bound while the lock is closed")
 T.eq(lnode2.core_router_ha, nil, "no responder exists while the lock is closed")
 T.ok(has_log(lnode2, "CORE_ROUTER_REDSTONE_WAIT"), "the closed lock is logged")
 os.sleep = saved_sleep
+
+-- configurable lock: role.txt redstone_side=front reads the front face only
+local rs_seen = nil
+_G.rs = { getInput = function(side) rs_seen = side; return side == "front" end }
+os.sleep = function() error("redstone lock held") end
+local front_node, front_rpv = make_node({ cfg = { redstone_side = "front" } }), make_rpv()
+local front_rt = CR.setup_router(front_node, front_rpv, { ha_sync = false })
+T.ok(front_rt ~= nil, "role.txt redstone_side=front opens on the powered front face")
+T.eq(rs_seen, "front", "the configured front face is the one read")
+T.eq(front_rt and front_rt.redstone, "front", "runtime reports the configured redstone face")
+T.ok(has_log(front_node, "CORE_ROUTER_REDSTONE_ON side=front"), "front lock opening is logged")
+T.eq(#front_node.binds, 0, "ha_sync=false still applies with a front lock")
+
+-- disable through role.txt: off/none/disabled/false/0 never read redstone
+rs_seen = nil
+_G.rs = { getInput = function(side) rs_seen = side; return false end }
+local off_node, off_rpv = make_node({ cfg = { redstone_side = "off" } }), make_rpv()
+local off_rt = CR.setup_router(off_node, off_rpv, { ha_sync = false })
+T.ok(off_rt ~= nil, "role.txt redstone_side=off skips the startup lock")
+T.eq(rs_seen, nil, "a disabled lock does not call the redstone API")
+T.eq(off_rt and off_rt.redstone, "none", "runtime reports the disabled lock")
+T.ok(has_log(off_node, "CORE_ROUTER_REDSTONE_SKIP side=none"), "disabled lock is logged")
+
+-- opts.redstone_side=false also disables, even when role.txt asks for a face
+local optoff_node, optoff_rpv = make_node({ cfg = { redstone_side = "front" } }), make_rpv()
+local optoff_rt = CR.setup_router(optoff_node, optoff_rpv, { ha_sync = false, redstone_side = false })
+T.ok(optoff_rt ~= nil, "opts.redstone_side=false disables the lock")
+T.eq(optoff_rt and optoff_rt.redstone, "none", "opts override role.txt for the lock")
+
+-- invalid value falls back to bottom (safe default) and is logged
+rs_seen = nil
+_G.rs = { getInput = function(side) rs_seen = side; return side == "bottom" end }
+local bad_node, bad_rpv = make_node({ cfg = { redstone_side = "fron" } }), make_rpv()
+local bad_rt = CR.setup_router(bad_node, bad_rpv, { ha_sync = false })
+T.ok(bad_rt ~= nil, "invalid redstone_side falls back to the default bottom face")
+T.eq(rs_seen, "bottom", "typo is not passed to rs.getInput")
+T.eq(bad_rt and bad_rt.redstone, "bottom", "runtime reports the fallback face")
+T.ok(has_log(bad_node, "CORE_ROUTER_REDSTONE_BAD_SIDE"), "invalid redstone_side is logged")
+os.sleep = saved_sleep
 rs_on = true
 _G.rs = saved_rs
 

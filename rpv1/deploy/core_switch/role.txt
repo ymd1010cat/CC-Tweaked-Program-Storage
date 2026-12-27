@@ -7,3 +7,6 @@ dhcp_gw=10.200.0.1
 dhcp_dns=10.200.0.1
 dhcp_lease=600
 dhcp_port=6700
+# Startup redstone lock: bottom (default) | front | back | left | right | top
+# Use "redstone_side=none" to disable the lock.
+redstone_side=bottom

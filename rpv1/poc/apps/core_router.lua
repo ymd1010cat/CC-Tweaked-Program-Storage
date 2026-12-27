@@ -4,9 +4,13 @@ What this file is
   A single-file, pure Lua 5.1 startup template for an RPV1 node. It performs
   five jobs, in this order:
 
-  1. Startup lock. setup_router() spins on the redstone signal of the BOTTOM
-     face. While the signal is off it yields with os.sleep(0.5); nothing below
-     that loop is started. The lock is the first action of setup_router().
+  1. Startup lock. setup_router() waits for the redstone signal of the
+     configured face (default: BOTTOM). While the signal is off it yields
+     with os.sleep(0.5); nothing below that loop is started. The face can be
+     changed with role.txt `redstone_side=front|back|left|right|top|bottom`
+     (or opts.redstone_side), and the lock can be disabled with
+     `redstone_side=none` (also off/disabled/false/0) or opts.redstone_side=false.
+     The lock is the first action of setup_router().
   2. Static IP map. load_static_ips() reads /disk/static_ip.conf, an ASCII
      `MAC,IP` file (one pair per line, blank lines and `#` comments ignored).
      Every pair is installed as a permanent static ARP/neighbour entry on
@@ -52,6 +56,8 @@ Usage
   core.setup_router(node, rpv, { ha_sync = false })   -- no HA responder
   core.setup_router(node, rpv, { ha_port = 6711 })     -- another sync port
   core.setup_router(node, rpv, { ha_primary_client = true }) -- log every reply
+  core.setup_router(node, rpv, { redstone_side = "front" })   -- lock on the front face
+  core.setup_router(node, rpv, { redstone_side = false })     -- no startup lock
   core.setup_router(node, rpv, { pool_iface = { side = "back", channel = 4200,
       cidr = "10.100.0.1/16", mtu = 256 } })           -- pool on its own subnet
 
@@ -575,6 +581,49 @@ end
 
 -- ===== redstone startup lock ================================================
 
+local REDSTONE_SIDES = {
+    bottom = true, top = true, left = true, right = true, front = true, back = true,
+}
+local REDSTONE_OFF = {
+    none = true, off = true, disabled = true, ["false"] = true, ["0"] = true,
+}
+
+-- role.txt and opts values -> the face passed to rs.getInput, or "none".
+-- nil keeps the historical default (bottom). false/0/none/off/disabled turn
+-- the startup lock off. An unknown value returns nil plus a reason so callers
+-- can log it and fall back to the safe default.
+function M.normalize_redstone_side(value)
+    if value == nil then return M.REDSTONE_SIDE end
+    if value == false or value == 0 then return "none" end
+    if type(value) == "string" then
+        local v = trim(value):lower()
+        if REDSTONE_OFF[v] then return "none" end
+        if REDSTONE_SIDES[v] then return v end
+        return nil, "invalid redstone_side '" .. trim(value) .. "'"
+    end
+    return nil, "redstone_side must be a side name, none/off, or false"
+end
+
+-- opts.redstone_side wins over role.txt node.cfg.redstone_side; without either
+-- the default is bottom. Invalid input logs a warning and keeps the safe bottom
+-- face instead of silently disabling the lock or waiting on a bad side name.
+function M.resolve_redstone_side(node, opts)
+    local raw
+    if type(opts) == "table" and opts.redstone_side ~= nil then
+        raw = opts.redstone_side
+    elseif type(node) == "table" and type(node.cfg) == "table"
+        and node.cfg.redstone_side ~= nil then
+        raw = node.cfg.redstone_side
+    else
+        raw = M.REDSTONE_SIDE
+    end
+    local side = M.normalize_redstone_side(raw)
+    if side then return side end
+    log(node, "CORE_ROUTER_REDSTONE_BAD_SIDE value=%s fallback=%s",
+        tostring(raw), M.REDSTONE_SIDE)
+    return M.REDSTONE_SIDE
+end
+
 function M.redstone_input(side)
     local api = rawget(_G, "rs")
     if type(api) ~= "table" then api = rawget(_G, "redstone") end
@@ -586,10 +635,20 @@ function M.redstone_input(side)
     return value and true or false
 end
 
--- block until the bottom face is powered. This is intentionally a hard lock:
--- there is no timeout and no override.
+-- Block until the configured face is powered, or return immediately and log
+-- CORE_ROUTER_REDSTONE_SKIP when the lock is disabled (side none/false).
+-- A powered face opens the lock; there is no timeout while a face is selected.
 function M.wait_for_redstone(node, lock_side)
-    local side = lock_side or M.REDSTONE_SIDE
+    local side = M.normalize_redstone_side(lock_side == nil and M.REDSTONE_SIDE or lock_side)
+    if not side then
+        log(node, "CORE_ROUTER_REDSTONE_BAD_SIDE value=%s fallback=%s",
+            tostring(lock_side), M.REDSTONE_SIDE)
+        side = M.REDSTONE_SIDE
+    end
+    if side == "none" then
+        log(node, "CORE_ROUTER_REDSTONE_SKIP side=none")
+        return true
+    end
     local start = os.clock()
     local announced = false
 
@@ -1315,12 +1374,14 @@ function M.setup_router(node, rpv, opts)
     end
 
     local base = type(opts) == "table" and opts or {}
+    local redstone_side = M.resolve_redstone_side(node, base)
 
     log(node, "CORE_ROUTER_BOOT static_ip=%s redstone=%s",
-        M.STATIC_IP_PATH, M.REDSTONE_SIDE)
+        M.STATIC_IP_PATH, redstone_side)
 
-    -- 1. startup lock: nothing below runs until the bottom face is powered
-    M.wait_for_redstone(node, M.REDSTONE_SIDE)
+    -- 1. startup lock: nothing below runs until the configured face is powered
+    -- (or the lock is disabled with redstone_side=none/off/false)
+    M.wait_for_redstone(node, redstone_side)
 
     -- 2. floppy static map; a missing or broken file is not fatal
     M.owner = node
@@ -1410,7 +1471,7 @@ function M.setup_router(node, rpv, opts)
     local runtime = {
         ok = mode ~= "none",
         path = M.STATIC_IP_PATH,
-        redstone = M.REDSTONE_SIDE,
+        redstone = redstone_side,
         mappings = applied,
         hook = mode,
         ha = ha,
