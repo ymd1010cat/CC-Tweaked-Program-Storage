@@ -115,6 +115,16 @@ RUNNING IT
     pkgserver                  serve /repo on channel pkg-repo
     netd                       accept pushes, serve pulls and rexec
 
+ONLINE INSTALL (dedicated blank CraftOS computer with HTTP enabled)
+  From the repository's tools/github_install_pkgserver.lua:
+
+    wget run <github_install_pkgserver.lua raw URL> --key=<shared-secret> --transport=rednet --modem=back
+
+  It fetches the runtime server files into memory, writes /etc/pkg.conf and
+  /startup.lua last, and refuses existing install files unless --force is
+  passed. Use --transport=rpv --rpv-channel=4700 --rpv-side=<side> to match
+  RPV1 clients. The full option list is in pyromputer-os/README.md.
+
   The clients must use the same channel and key. The transport is rednet by
   default; /etc/network.conf can switch it to rpv (transport=rpv), which is
   why rpv/ ships here. rpv and rednet machines cannot talk to each other.

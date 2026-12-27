@@ -151,6 +151,33 @@ python tools/build_release.py --project pyromputer-os --no-package
 包内文件，否则构建失败。`THIRD_PARTY_LICENSES` 在每个字体介质根、`gnome/` 与
 `pkgserver/repo/gnome/` 中。
 
+### 包服务器在线部署命令（GitHub）
+
+`tools/github_install_pkgserver.lua` 可以从 GitHub Raw 直接部署一台**专用、空白、已开启 HTTP API
+的 CraftOS 包服务器**。在目标电脑的 CraftOS shell 运行一条命令（红石/末影网络不参与这条下载，
+它只走 CraftOS HTTP）：
+
+```lua
+wget run https://gh-proxy.org/https://raw.githubusercontent.com/ymd1010cat/CC-Tweaked-Program-Storage/main/pyromputer-os/tools/github_install_pkgserver.lua --key=<共享密钥> --transport=rednet --modem=back
+```
+
+- `--key=SECRET` 必填（除非 `--no-config`）；写入目标 `/etc/pkg.conf`，客户端必须用同一个 key。
+- `--transport=rednet|rpv` 默认 `rednet`；走 RPV1 时加 `--transport=rpv --rpv-channel=4700 --rpv-side=back`
+  （`--rpv-side` 缺省跟随 `--modem`），可选 `--rpv-cidr=10.0.4.<id>/24`、`--rpv-mtu=512`。
+- `--channel=pkg-repo`、`--repo-dir=/repo`、`--modem=back` 可改协议名、仓库目录和 Modem 方向。
+- 下载内容与发布包的 `pkgserver/` 运行时一致：`pkgserver.lua`、`netd.lua`、18 个 `lib/` 模块、
+  22 个 `rpv/` 模块、`repo/gnome/**`、`THIRD_PARTY_LICENSES`、`etc/pkg.conf.example`，共 58 个源文件；
+  再生成 `/etc/pkg.conf` 与 `/startup.lua`，合计写入 60 个文件。`README.txt` 与 `rpv/MERGE-rpv.md` 是文档，不下载。
+- 先全部下载进内存并检查 HTTP 200；任一失败打印 `PSH_PKGSERVER_INSTALL_FAIL ... (nothing written)` 且不写盘。
+  成功后写盘，`/etc/pkg.conf` 与 `/startup.lua` 最后写；`startup.lua` 内容为运行 `/pkgserver.lua`，重启即自动开服。
+  部署完成打印 `PSH_PKGSERVER_INSTALL_OK files=60 bytes=... target=/ transport=... channel=... modem_side=... repo_dir=/repo autostart=true config=true`，
+  并打印客户端应填的 `server_id=<本机电脑ID>`。
+- 默认拒绝覆盖目标已有的同名文件（`/lib`、`/rpv` 与客户端 OS 重叠，所以只用于专用空白服务器）；
+  确认覆盖加 `--force`。`--no-config` 保留手工配置、`--no-startup` 不写启动项、`--target=/disk` 可改安装根；
+  `--source=URL` 可换 Raw 镜像源（本地测试用）。
+- 这条命令只装包服务器，不启动它；重启后由 `/startup.lua` 启动。仅做 `pkg update/install` 时不需要 `netd`；
+  `netd.lua` 已一并部署，需要 `rget/rput/rexec` 时另行运行 `netd`。
+
 ## 常用命令
 
 `help` 打印总览，`man NAME` 打印某个命令的手册页，`man -l` 列出全部手册页，
