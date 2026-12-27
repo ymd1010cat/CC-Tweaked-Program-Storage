@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build the Pyromputer OS dcnet package from the top-level dcnet/ project.
+"""Build the Pyromputer OS dcnet package into the unified build tree.
 
-    python tools/build_dcnet_pkg.py
+    python tools/build_dcnet_pkg.py [--out DIR]
 
-Copies (and only copies) the files that belong to the package:
+Default output (git-ignored, shared by every build):
 
-    dcnet/src/lib/*.lua     ->  tools/pkgs/dcnet/lib/dcnet/*.lua
-    dcnet/src/jobs/*.lua    ->  tools/pkgs/dcnet/jobs/*.lua
-    dcnet/dist/worker.lua   ->  tools/pkgs/dcnet/share/worker.lua
+    <repo>/dist/build/dcnet/psh-pkg/       the complete package tree
+    <repo>/dist/build/dcnet/dist/          single-file programs (input)
 
-bin/dcnet.lua, manifest, etc/dcnet.conf.example and README are hand written and
-are not touched.  dist/ is rebuilt first so the packaged worker always matches
-the source tree.
+The hand-written skeleton stays in pyromputer-os/tools/pkgs/dcnet/ (manifest,
+README, bin/dcnet.lua, etc/dcnet.conf.example); generated files never go back
+into the source tree.  The build starts from dcnet/tools/build.py (into the
+staging dist/ above) and then assembles:
+
+    dcnet/src/lib/*.lua     ->  <out>/lib/dcnet/*.lua
+    dcnet/src/jobs/*.lua    ->  <out>/jobs/*.lua
+    <staging>/worker.lua    ->  <out>/share/worker.lua
 """
 
+import argparse
 import os
 import shutil
 import subprocess
@@ -24,7 +29,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 DCNET = REPO / "dcnet"
-OUT = HERE / "pkgs" / "dcnet"
+SKELETON = HERE / "pkgs" / "dcnet"
+BUILD = REPO / "dist" / "build" / "dcnet"
+DIST_OUT = BUILD / "dist"
+OUT = BUILD / "psh-pkg"
+
+SKELETON_FILES = ("manifest", "README", "bin/dcnet.lua", "etc/dcnet.conf.example")
 
 
 def read(path):
@@ -36,11 +46,12 @@ def write(path, text):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def rebuild_dist():
+def rebuild_dist(out_dir):
     script = DCNET / "tools" / "build.py"
     if not script.exists():
         sys.exit("dcnet/tools/build.py not found: %s" % DCNET)
-    subprocess.run([sys.executable, str(script)], cwd=str(DCNET), check=True)
+    subprocess.run([sys.executable, str(script), "--out", str(out_dir)],
+                   cwd=str(DCNET), check=True)
 
 
 def copy_tree(src, dst, suffix=".lua"):
@@ -55,24 +66,42 @@ def copy_tree(src, dst, suffix=".lua"):
     return n
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="build the psh dcnet package in dist/build/dcnet/psh-pkg")
+    parser.add_argument("--out", default=str(OUT), help="package output directory (default: <repo>/dist/build/dcnet/psh-pkg)")
+    args = parser.parse_args(argv)
+    out = Path(args.out).resolve()
+    if out == SKELETON.resolve() or SKELETON.resolve() in out.parents:
+        sys.exit("refusing to write generated package files into the source skeleton: %s" % SKELETON)
     if not (DCNET / "src" / "lib").is_dir():
         sys.exit("dcnet source tree not found: %s" % DCNET)
+    for rel in SKELETON_FILES:
+        if not (SKELETON / rel).is_file():
+            sys.exit("missing hand-written package source: %s" % (SKELETON / rel))
 
-    rebuild_dist()
+    rebuild_dist(DIST_OUT)
 
-    libs = copy_tree(DCNET / "src" / "lib", OUT / "lib" / "dcnet")
-    jobs = copy_tree(DCNET / "src" / "jobs", OUT / "jobs")
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True, exist_ok=True)
+    for rel in SKELETON_FILES:
+        dst = out / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SKELETON / rel, dst)
 
-    worker = DCNET / "dist" / "worker.lua"
+    libs = copy_tree(DCNET / "src" / "lib", out / "lib" / "dcnet")
+    jobs = copy_tree(DCNET / "src" / "jobs", out / "jobs")
+
+    worker = DIST_OUT / "worker.lua"
     if not worker.exists():
         sys.exit("missing %s (run dcnet/tools/build.py)" % worker)
-    write(OUT / "share" / "worker.lua", read(worker))
+    write(out / "share" / "worker.lua", read(worker))
 
     print("dcnet package: %d modules, %d jobs, worker %d bytes"
-          % (libs, jobs, (OUT / "share" / "worker.lua").stat().st_size))
-    print("output: %s" % OUT)
+          % (libs, jobs, (out / "share" / "worker.lua").stat().st_size))
+    print("output: %s" % out)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

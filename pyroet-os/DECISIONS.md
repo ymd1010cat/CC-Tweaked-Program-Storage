@@ -499,30 +499,35 @@ journal 行格式 `<relpath> <old_sha> <new_sha> <bytes>`；`old_sha = -` 表示
 
 ## 14. 发布口径（release packaging）
 
-14.1 **版本号 1.0.0，产物 `dist/release/pyroet-os-v1.0.0.zip`**，用仓库通用脚本构建：
+14.1 **版本号 1.0.0，唯一产物 `dist/release/pyroet-os-v1.0.0.zip`**，用仓库通用脚本构建：
 `python tools/build_release.py --project pyroet-os --out dist/release`（本目录**没有**自己的 release 脚本，也没有
-`RELEASE.md`，所以 tag 发布时 release 正文为空）。zip 根是 `pyroet-os/` 前缀 + 仓库根的 `LICENSE`；成员按
-路径排序、固定 `1980-01-01 00:00:00` 时间戳与 0644 权限，同一内容重复构建字节相同（CI 的
+`RELEASE.md`，所以 tag 发布时 release 正文为空）。**一个项目一个包**：整包就是掌机的生产根
+文件系统，不再有 `pyroet-os/` 外层前缀，也没有单独的源码包；解压内容到 `/` 即部署。成员按路径
+排序、固定 `1980-01-01 00:00:00` 时间戳与 0644 权限，同一内容重复构建字节相同（CI 的
 `release-builds.yml` 用同一条命令，见 14.5）。
 
-14.2 **进包**（32 个 `pyroet-os/` 成员）：`startup.lua`（ROM starter）、`system/**`（bootloader、`kernel/`、`rpv/`
-子集、`net/`、三个系统 app）、`recovery/**`（`proto.lua` / `flash.lua` / `bootstrap.lua`）、`install.set`、
-`DECISIONS.md`、`P6-design.md`。`recovery/` **必须**随包发：`/system` 缺文件的砖机只能靠用户把它拷到机上，
-包里没有就等于没有救援通道；两份文档同理——现场没有仓库、也没有 git 历史，出故障时
+14.2 **进包**（包内路径 = 实机路径）：`startup.lua`（ROM starter → `/startup.lua`）、`system/**`
+（bootloader、`kernel/`、`rpv/` 子集、`net/`、系统 app → `/system/**`）、`recovery/**`（`proto.lua` /
+`flash.lua` / `bootstrap.lua` → `/recovery/**`）、`etc/install.set`（源 `install.set` → `/etc/install.set`）、
+`pkgs/<name>.app/**`（`examples/` 的 files/net/web 示例 → `/pkgs/<name>.app/**`，不占镜像配额）、
+`ota/**`（发行端可选 → `/ota/**`）、`docs/**`（README、INSTALL、DECISIONS、P6-design、EXAMPLES 说明 →
+`/docs/**`）、根 `LICENSE`。`recovery/` **必须**随包发：`/system` 缺文件的砖机只能靠用户把它拷到机上，
+包里没有就等于没有救援通道；两份设计文档同理——现场没有仓库、也没有 git 历史，出故障时
 `DECISIONS.md`/`P6-design.md` 是唯一在场的口径来源。
 
-14.3 **不进包**：`tests/`（CraftOS-PC 离线套件、harness、fixture）与 `tools/`（`sizecheck.py`、`smoke.lua`、
-`smoke-run.ps1`）——纯开发材料，装机用不到。口径写在 `tools/build_release.py` 的
-`EXCLUDE_FROM_RELEASE["pyroet-os"] = ("tests/", "tools/")`，按相对路径**前缀**匹配；对其它项目零影响
-（`itn-pass` 仍只排 `tests/`，sentinel / cardkey / pylib / itn-pass 四包与本改动前逐字节相同）。
+14.3 **不进包**：`tests/`（CraftOS-PC 离线套件、harness、fixture）、`tools/`（`sizecheck.py`、`smoke.lua`、
+`smoke-run.ps1` 等）与 `__pycache__`——纯开发材料，装机用不到。映射写在 `tools/build_release.py`
+的 `build_pyroet()`，逐项显式列出，不再按仓库前缀整树打包。（2026-12-27 起旧的 `pyroet-os/` 成员前缀
+口径作废，历史修订记录保留原样。）
 
-14.4 **发布包 ≠ 运行时镜像**：发布包是完整源码集（含不进 `install.set` 的 `recovery/` 与两份文档），而
-`install.set` + `sizecheck.py` 统计的是**镜像**（26 条、`SIZE_WARN`、`WINDOW_OK`，当前口径见修订记录最新行）。
-两者成员集合不同：不要拿 zip 体积当体积门禁，也不要因为包里有 `recovery/` 就以为它在镜像里。
+14.4 **发布包 ≠ 运行时镜像**：发布包是按生产根文件系统布局的部署包（含不进 `install.set` 的 `recovery/`、
+`ota/`、示例 `pkgs/*.app` 与文档），而 `install.set` + `sizecheck.py` 统计的是**镜像**（当前口径见修订记录
+最新行）。两者成员集合不同：不要拿 zip 体积当体积门禁，也不要因为包里有 `recovery/` 或示例就以为它在镜像里。
 
-14.5 **CI 接线**：`.github/workflows/release-builds.yml` 里 `pyroet-os` 与 sentinel/cardkey/pylib/itn-pass 走同一条
+14.5 **CI 接线**：`.github/workflows/release-builds.yml` 里 `pyroet-os` 与其他 Python 构建项目走同一条
 通用分支——dispatch 选项、tag 名单（tag 名就叫 `pyroet-os`）、分支推送的全项目构建循环、`case` 分派四处；
-tag 推送时建/刷新该 tag 的 release 并上传这个 zip。根 `README.md` 的项目表、构建命令表、tag 名单同步维护。
+tag 推送时建/刷新该 tag 的 release，只上传这一个 zip（并删掉旧资产）。根 `README.md` 的构建规则、
+命令表、tag 名单同步维护。
 
 ## 15. OTA 服务端（分发中心）
 

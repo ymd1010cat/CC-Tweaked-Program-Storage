@@ -1,26 +1,39 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build the dcnet release assets.
+"""Build the dcnet release as ONE deployment package.
 
-    python tools/release_dcnet.py
+    python pyromputer-os/tools/release_dcnet.py --out dist/release
 
-Output (git-ignored):
+Build rule: one project, one package.  Output is
+<repository>/dist/release/dcnet-v<version>.zip.  The directories inside it are
+the production deployment layouts:
 
-    dist/release-dcnet/
-        dcnet-1.3.2.zip                 standalone project (dcnet/ + LICENSE)
-        dcnet-psh-package-1.3.2.zip     Pyromputer OS package contents + LICENSE
-        dcnet-worker-1.3.2.zip          compute-node image + LICENSE
-        psh-cjk-font.zip                Minecraft resource pack for "lang zh"
-        dcnet-INSTALL.txt
-        SHA256SUMS.txt
-        RELEASE.md                      GitHub release body for this commit
+    dccomp/                    standalone deployment directory: copy this folder
+                               to a computer root, giving /dccomp/master.lua,
+                               /dccomp/worker.lua, /dccomp/screen.lua,
+                               /dccomp/bootstrap.lua, /dccomp/install.lua and
+                               /dccomp/jobs/*.lua
+    psh-package/usr/pkgs/dcnet/  the Pyromputer OS package store path; copy
+                               this directory into <store>/usr/pkgs/dcnet/
+    compute-node/              the compute-node computer's filesystem root:
+                               startup.lua, usr/pkgs/dcnet/, README
+    cloud-server/server.py     optional Python reference cloud server (host)
 
-The body is dcnet/docs/RELEASE-dcnet.md with {{COMMIT}} replaced by HEAD.
+The zip is written deterministically by tools/release_pack.py.  The GitHub
+release body is only produced when --notes-out is given; the release assets
+are the one zip.
+
+Intermediate artifacts are rebuilt under the unified, git-ignored tree
+<repository>/dist/build/dcnet/ (dist/ single-file programs, psh-pkg/, and
+worker-image/); nothing is written into dcnet/ or pyromputer-os/tools/pkgs/.
 """
 
-import hashlib
+import argparse
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -28,13 +41,12 @@ HERE = Path(__file__).resolve().parent
 PSH = HERE.parent
 REPO = PSH.parent
 DCNET = REPO / "dcnet"
-PKG = HERE / "pkgs" / "dcnet"
-WORKER = PSH / "dist" / "worker-image"
-OUT = PSH / "dist" / "release-dcnet"
-RESPACK = PSH / "tools" / "respack" / "make_pack.py"
-FONT_PACK = "psh-cjk-font.zip"
+BUILD = REPO / "dist" / "build" / "dcnet"
+PKG = BUILD / "psh-pkg"
+WORKER = BUILD / "worker-image"
+sys.path.insert(0, str(REPO / "tools"))
+import release_pack                                             # noqa: E402
 
-VERSION = "1.3.2"
 SKIP_DIRS = {".git", "__pycache__", ".ccdata", ".cloud_url", ".pytest_cache"}
 SKIP_SUFFIX = {".pyc", ".pyo"}
 
@@ -43,149 +55,196 @@ def run(*cmd):
     subprocess.run([sys.executable, *cmd], cwd=str(PSH), check=True)
 
 
-def skip(path: Path):
-    if any(part in SKIP_DIRS for part in path.parts):
-        return True
-    return path.suffix in SKIP_SUFFIX
+def skip(path):
+    return any(part in SKIP_DIRS for part in path.parts) or path.suffix in SKIP_SUFFIX
 
 
-def add_tree(zf, src: Path, prefix: str, skip_root=None):
-    for path in sorted(src.rglob("*")):
-        if not path.is_file():
+def copy_tree(src, dst):
+    """Copy a staged tree, dropping host-only bytecode/cache material."""
+    count = 0
+    for path in sorted(Path(src).rglob("*")):
+        if not path.is_file() or skip(path.relative_to(src)):
             continue
-        if skip(path):
-            continue
-        if skip_root and path == skip_root:
-            continue
-        rel = path.relative_to(src).as_posix()
-        zf.write(path, (prefix + "/" + rel) if prefix else rel)
+        target = Path(dst) / path.relative_to(src)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+        count += 1
+    return count
 
 
-def add_license(zf):
-    zf.write(REPO / "LICENSE", "LICENSE")
+def measure(root):
+    return sum(p.stat().st_size for p in Path(root).rglob("*") if p.is_file())
 
 
-def sha256(path: Path):
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+def manifest_value(path, key):
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        k, _, value = line.partition("=")
+        if k.strip() == key and value.strip():
+            return value.strip()
+    raise SystemExit("dcnet: %s carries no %s" % (path, key))
 
 
-def build_zip(name, fill):
-    path = OUT / name
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
-        fill(zf)
-        add_license(zf)
-    return path
+def install_text(version, sizes):
+    return """dcnet %(v)s - package layout
+============================
 
+ONE release package. Each top-level directory below is a production deployment
+layout, not a copy of the source repository.
 
-def install_text(project, package, worker, font_pack):
-    return """dcnet %s - installation
-====================================
+  dccomp/                       %(dccomp)s B
+  psh-package/usr/pkgs/dcnet/   %(psh)s B
+  compute-node/                 %(node)s B
+  cloud-server/                 %(cloud)s B
 
 A. Standalone (no Pyromputer OS)
-   - master: copy dist/master.lua from the project zip to the master computer.
-   - worker: copy dist/worker.lua to every worker computer.
-   - screen (optional): copy dist/screen.lua to a computer with a monitor to show
-     the master panel there; it registers itself, no master-side config needed.
-   - wire all computers to the same wired network (wired modem + cable), then
-     run the programs. Workers need no job files; the master sends job code
-     with each task.
+   Copy the dccomp/ folder to the root of a CraftOS computer so that it lands at
+   /dccomp/ (master.lua, worker.lua, screen.lua, bootstrap.lua, install.lua and
+   jobs/). Then:
+     - master:  shell.run("/dccomp/master.lua")
+     - worker:  shell.run("/dccomp/worker.lua") on every worker computer
+     - screen (optional): shell.run("/dccomp/screen.lua") on a computer with a
+       monitor; it registers itself, no master-side config needed.
+   Wire all computers to the same wired network (wired modem + cable).
+   /dccomp/install.lua is the one-click installer (same options as before:
+   all, master, worker, screen, jobs; --startup=..., --force, --cleanup).
+   Workers need no job files; the master sends job code with each task.
 
 B. Pyromputer OS package (master / machine with the full shell)
-   - unzip dcnet-psh-package-%s.zip into <store>/usr/pkgs/dcnet/
-     (or publish it from the pkgserver repository and run "pkg install dcnet").
-   - /etc/dcnet.conf:
+   The package contents are under psh-package/usr/pkgs/dcnet/ (manifest,
+   bin/dcnet.lua, lib/dcnet/, jobs/, share/, etc/, README). Copy that directory
+   into a package store's usr/pkgs/dcnet/ (on the computer: /usr/pkgs/dcnet/),
+   or unpack psh-package/ at the store root; or publish it from the pkgserver
+   repository and run "pkg install dcnet".
+   /etc/dcnet.conf:
          root=/var/lib/dcnet
          boot=master
          multishell=1
          forward=1
          #transport=rednet
          #key=...
-   - reboot: tab 1 is dcnet master, tab 2 is psh. Lines typed in psh are queued
-     to the master; use "dcnet log" to read its output.
-   - "dcnet screen" on a computer with a monitor shows the master panel there.
+   Reboot: tab 1 is dcnet master, tab 2 is psh. Lines typed in psh are queued
+   to the master; use "dcnet log" to read its output.
+   "dcnet screen" on a computer with a monitor shows the master panel there.
 
 C. Compute-node image
-   - unzip dcnet-worker-%s.zip into the computer's filesystem root, so that
-     startup.lua lands at /startup.lua.
-   - boot: it runs "dcnet worker --headless" in a loop. No psh, no fonts, no UI.
-   - its log is /var/lib/dcnet/logs/node-<id>.log.
+   compute-node/ is the node computer's filesystem root: copy its CONTENTS
+   (startup.lua, usr/, README) to the computer root, so that startup.lua lands
+   at /startup.lua. On boot it runs "dcnet worker --headless" in a loop. No
+   psh, no fonts, no UI. Its log is /var/lib/dcnet/logs/node-<id>.log.
 
-D. Minecraft client resource pack (only needed for "lang zh")
-   - put %s into <minecraft>/resourcepacks/ and enable it in Options >
-     Resource Packs. It is a client-side pack: do NOT copy it into any
-     in-game computer.
-   - the in-game glyph disks are a different, in-game artifact:
-     pyromputer-os-fonts-size12-two-disks.zip from the Pyromputer OS release.
-     Without the disks "lang zh" stays English (it never renders garbage).
-   - rebuild it for another Minecraft version with
-     python tools/respack/make_pack.py --out psh-cjk-font.zip --pack-format N
+D. Cloud server (optional, host side)
+   cloud-server/server.py is the Python 3 reference server for offloading work
+   to an internet compute service. Run it on a host with Python 3; it is not an
+   in-game file. See the project README section on cloud offload.
 
-Assets
-------
-%s  %d bytes
-%s  %d bytes
-%s  %d bytes
-%s  %d bytes
+E. Minecraft client resource pack (only needed for "lang zh")
+   The in-game shell's CJK client pack psh-cjk-font.zip now ships inside the
+   Pyromputer OS package (resourcepack/psh-cjk-font.zip), together with the
+   in-game glyph media (fonts/part1, fonts/part2). It is a Minecraft client
+   resource pack: do NOT copy it into any in-game computer.
 
-License: MITNC-1.0 (LICENSE in each zip).
-""" % (VERSION, VERSION, VERSION, FONT_PACK,
-       project.name, project.stat().st_size,
-       package.name, package.stat().st_size,
-       worker.name, worker.stat().st_size,
-       font_pack.name, font_pack.stat().st_size)
+The package root carries README.md and LICENSE (MITNC-1.0). The files inside
+the folders are the deployed files; no tests or development tools are shipped.
+""" % {
+        "v": version,
+        "dccomp": sizes["dccomp"],
+        "psh": sizes["psh"],
+        "node": sizes["node"],
+        "cloud": sizes["cloud"],
+    }
 
 
-def main():
+def build(out, notes_out=None):
+    # Rebuild the single-file programs, the psh package sources and the node
+    # image first, so the package always matches the source tree.
     run(str(HERE / "build_dcnet_pkg.py"))
     run(str(HERE / "build_worker.py"))
 
-    if OUT.exists():
-        for child in OUT.iterdir():
-            if child.is_file():
-                child.unlink()
-    OUT.mkdir(parents=True, exist_ok=True)
+    version = manifest_value(PKG / "manifest", "version")
+    package_name = "dcnet-v%s.zip" % version
 
-    project = build_zip("dcnet-%s.zip" % VERSION,
-                        lambda zf: add_tree(zf, DCNET, "dcnet"))
-    package = build_zip("dcnet-psh-package-%s.zip" % VERSION,
-                        lambda zf: add_tree(zf, PKG, ""))
-    worker = build_zip("dcnet-worker-%s.zip" % VERSION,
-                       lambda zf: add_tree(zf, WORKER, ""))
+    os.makedirs(out, exist_ok=True)
+    work = tempfile.mkdtemp(prefix=".release-dcnet-", dir=out)
+    try:
+        stage = Path(work) / "stage"
+        stage.mkdir()
 
-    # the CJK resource pack is a Minecraft client asset, not an in-game file:
-    # it is built here so "download psh-cjk-font.zip from the dcnet release"
-    # in dcnet/README.md stays true. make_pack.py writes fixed timestamps, so
-    # this stays byte-reproducible like the other three assets.
-    run(str(RESPACK), "--out", str(OUT / FONT_PACK), "--quiet")
-    font_pack = OUT / FONT_PACK
-    if not font_pack.is_file():
-        raise SystemExit("release: %s was not produced" % FONT_PACK)
+        # A. standalone: /dccomp/
+        dccomp = stage / "dccomp"
+        dccomp.mkdir()
+        for name in ("master.lua", "worker.lua", "screen.lua", "bootstrap.lua", "install.lua"):
+            src = BUILD / "dist" / name
+            if not src.is_file():
+                raise SystemExit("dcnet: missing built file: %s" % src)
+            shutil.copyfile(src, dccomp / name)
+        for job in sorted((DCNET / "src" / "jobs").glob("*.lua")):
+            (dccomp / "jobs").mkdir(exist_ok=True)
+            shutil.copyfile(job, dccomp / "jobs" / job.name)
 
-    (OUT / "dcnet-INSTALL.txt").write_text(
-        install_text(project, package, worker, font_pack), encoding="utf-8", newline="\n")
+        # B. Pyromputer OS package: the store path itself is inside the zip.
+        psh_pkg = stage / "psh-package" / "usr" / "pkgs" / "dcnet"
+        if not (PKG / "manifest").is_file():
+            raise SystemExit("dcnet: missing psh package: %s" % PKG)
+        copy_tree(PKG, psh_pkg)
 
-    sums = []
-    for path in (project, package, worker, font_pack):
-        sums.append("%s  %s" % (sha256(path), path.name))
-    (OUT / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n",
-                                       encoding="utf-8", newline="\n")
+        # C. compute-node whole-machine image: its folder is the computer root.
+        node = stage / "compute-node"
+        if not (WORKER / "startup.lua").is_file():
+            raise SystemExit("dcnet: worker image was not built: %s" % WORKER)
+        copy_tree(WORKER, node)
 
-    body = (DCNET / "docs" / "RELEASE-dcnet.md").read_text(encoding="utf-8")
-    commit = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=str(REPO), text=True).strip()
-    (OUT / "RELEASE.md").write_text(body.replace("{{COMMIT}}", commit),
-                                    encoding="utf-8", newline="\n")
+        # D. optional host-side reference cloud server.
+        cloud = stage / "cloud-server"
+        cloud.mkdir()
+        shutil.copyfile(DCNET / "cloud" / "server.py", cloud / "server.py")
 
-    total = sum(p.stat().st_size for p in OUT.iterdir() if p.is_file())
-    print("release: %d files, %d bytes" % (
-        sum(1 for p in OUT.iterdir() if p.is_file()), total))
-    for p in sorted(OUT.iterdir()):
-        print("  %-34s %9d" % (p.name, p.stat().st_size))
+        # Root documents.
+        shutil.copyfile(REPO / "LICENSE", stage / "LICENSE")
+        shutil.copyfile(DCNET / "README.md", stage / "README.md")
+        sizes = {
+            "dccomp": measure(dccomp),
+            "psh": measure(psh_pkg),
+            "node": measure(node),
+            "cloud": measure(cloud),
+        }
+        (stage / "INSTALL.txt").write_text(
+            install_text(version, sizes), encoding="ascii", newline="\n")
+
+        tmp_zip = Path(work) / package_name
+        release_pack.write_zip(tmp_zip, stage)
+        final = Path(out) / package_name
+        os.replace(tmp_zip, final)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+    if notes_out:
+        body = (DCNET / "docs" / "RELEASE-dcnet.md").read_text(encoding="utf-8")
+        commit = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=str(REPO), text=True).strip()
+        notes = Path(notes_out)
+        notes.parent.mkdir(parents=True, exist_ok=True)
+        notes.write_text(body.replace("{{COMMIT}}", commit),
+                         encoding="utf-8", newline="\n")
+
+    with zipfile.ZipFile(final) as zf:
+        members = zf.namelist()
+    print("release: %s  %d B  sha256=%s  files=%d"
+          % (final, final.stat().st_size, release_pack.sha256_file(final), len(members)))
+    print("  dccomp %d B, psh-package %d B, compute-node %d B, cloud-server %d B"
+          % (sizes["dccomp"], sizes["psh"], sizes["node"], sizes["cloud"]))
+    return final
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="build the dcnet release as one package")
+    parser.add_argument("--out", default=str(REPO / "dist" / "release"),
+                        help="directory to write dcnet-v<version>.zip in (default: <repo>/dist/release)")
+    parser.add_argument("--notes-out", default=None,
+                        help="optional path for the GitHub release body (RELEASE-dcnet.md with commit)")
+    args = parser.parse_args(argv)
+    build(args.out, args.notes_out)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

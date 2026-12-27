@@ -2,6 +2,9 @@
 /dsh_memory/
 # --- DSH 本地临时目录（scratch，不入库）---
 .dsh-tmp/
+# --- Python 构建脚本的字节码缓存（不入库）---
+__pycache__/
+*.pyc
 
 # --- 真实部署时由服务器/终端生成的运行时文件，不入库 ---
 # 卡密服务器：卡密明文导出与密钥（泄露即可伪造卡密）
@@ -16,7 +19,15 @@ logs/
 # 本地用户库与终端密钥（部署时按现场生成）
 users.db
 psk.txt
+# --- 统一构建产物树：release/ 最终包、build/ 中间产物、SHA256SUMS.txt 索引（全部由 tools/build_release.py 管理）---
 /dist/
+# --- 旧版项目内直出的构建产物：一律改由根 dist/ 统一管理，这些路径只防误入库 ---
+/rpv1/dist/
+/dcnet/dist/
+/pyromputer-os/dist/
+/pyromputer-os/tools/pkgs/dcnet/lib/
+/pyromputer-os/tools/pkgs/dcnet/jobs/
+/pyromputer-os/tools/pkgs/dcnet/share/
 # 可重建产物：psh-cjk-font.zip 由 pyromputer-os/tools/respack 生成，不入库
 /psh-cjk-font.zip
 # 会话交接文档（HANDOFF-YYYYMMDD.md，属会话产物，不入库）

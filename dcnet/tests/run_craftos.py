@@ -25,6 +25,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+REPO = os.path.dirname(ROOT)
+BUILD = os.path.join(REPO, "dist", "build", "dcnet")
 
 DEFAULT_EXES = [
     r"C:\Program Files\CraftOS-PC\CraftOS-PC_console.exe",
@@ -117,8 +119,12 @@ def main():
         "--directory", data,
         "--id", "7",
         "--mount-rw", "/project=%s" % ROOT,
-        "--script", os.path.join(HERE, "craftos_test.lua"),
     ]
+    # Unified build tree (python tools/build.py writes there); the installer
+    # acceptance reads /build/dist/install.lua from this second mount.
+    if os.path.isdir(BUILD):
+        cmd += ["--mount-rw", "/build=%s" % BUILD]
+    cmd += ["--script", os.path.join(HERE, "craftos_test.lua")]
     print("启动: " + " ".join('"%s"' % c if " " in c else c for c in cmd))
     t0 = time.time()
     timed_out = False

@@ -1,79 +1,367 @@
 #!/usr/bin/env python3
-"""Build the release zips for the project directories.
+"""Build one release package per project, laid out as production deploys it.
 
-Each archive holds `<project>/` at its root plus the repository `LICENSE` at the
-zip root. Members use fixed timestamps and modes, so repeated builds are
-byte-identical (this is what the release workflow publishes).
+Build rule: ONE PROJECT, ONE PACKAGE.  Every project in this driver produces a
+single zip in --out.  The directories inside that zip are not the repository
+tree: they are the deployment layout.  Each directory is one machine, one
+medium or one ready-to-install package, and the relative paths below it are the
+paths the files occupy on the real machine.  Copying a folder's contents to its
+target root is the deployment step.
 
-`EXCLUDE_FROM_RELEASE` drops development-only material from a project's archive
-(`cardkey` ships without its `tests/` tree, `pyroet-os` without `tests/` and
-`tools/`; the other projects are unchanged, byte for byte).
+This is the ONE entry point for the release set. Every project is delegated to
+its own builder, but all of them follow the same rule and write into the same
+unified, git-ignored artifact tree at the repository root:
+
+    dist/release/<project>[-v<version>].zip   final packages (one per project)
+    dist/build/<project>/                     intermediate build tree
+    dist/SHA256SUMS.txt                       unified checksum index of dist/release
+
+Projects (all seven):
+
+    sentinel   auth_server/ audit_server/ terminal/ airlock_controller/
+               (each folder is one machine's filesystem root)
+    cardkey    server/ terminal/   (each folder is one machine's root)
+    pylib      usr/pkgs/python/    (the psh package store path)
+    pyroet-os  startup.lua system/ recovery/ etc/install.set pkgs/ ota/ docs/
+               (the pocket computer's root filesystem, unzip straight to /)
+    pyromputer-os  pyromputer-os/tools/release.py
+    dcnet          pyromputer-os/tools/release_dcnet.py
+    rpv1           rpv1/poc/build-dist.ps1 (PowerShell; staging dist/build/rpv1)
 
 Usage:
-    python tools/build_release.py                      # all projects -> dist/release
-    python tools/build_release.py --project cardkey --out dist/release
+    python tools/build_release.py                         # all seven -> dist/release
+    python tools/build_release.py --project cardkey       # one project
+    python tools/build_release.py --project dcnet --project rpv1
+    python tools/build_release.py --clean                 # clear managed dist/ artifacts, then build all
 """
 from __future__ import annotations
 
 import argparse
-import hashlib
+import os
+import shutil
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
-VERSIONS = {"sentinel": "2.0.0", "cardkey": "2.0.0", "pylib": "1.0.0", "pyroet-os": "1.0.0"}
-# project -> relative-path prefixes that stay out of the release archive.
-EXCLUDE_FROM_RELEASE = {"cardkey": ("tests/",), "pyroet-os": ("tests/", "tools/")}
-FIXED_TIME = (1980, 1, 1, 0, 0, 0)
+import release_pack
+
+VERSIONS = {
+    "sentinel": "2.0.0",
+    "cardkey": "2.0.0",
+    "pylib": "1.0.0",
+    "pyroet-os": "1.0.0",
+    "rpv1": "1.0.0",
+}
+PROJECTS = ["sentinel", "cardkey", "pylib", "pyroet-os", "pyromputer-os", "dcnet", "rpv1"]
+
+# ---------------------------------------------------------------------------
+# sentinel / cardkey: role folder -> {production path: repository source}
+#
+# The mappings are the deployment tables in sentinel/README.md (sections 2.1,
+# 2.2, 2.3, 14.1) and cardkey/README.md (section 2).  Files that are generated
+# on the machine at runtime (databases, keys, ids, logs, payload) are not
+# shipped.  The terminal PSK is per-machine and written by the auth server's
+# "Write Client + Key to Disk" console action, so no psk.txt is shipped.
+# ---------------------------------------------------------------------------
+ROLE_LAYOUTS = {
+    "sentinel": {
+        "auth_server": {
+            "startup.lua": "auth_server/startup.lua",
+            "sha256.lua": "common/sha256.lua",
+            "auth/server_crypto.lua": "auth_server/auth/server_crypto.lua",
+            "auth/terminal_keys.lua": "auth_server/auth/terminal_keys.lua",
+            "auth/client_bundle.lua": "auth_server/auth/client_bundle.lua",
+            "auth/user_manager.lua": "terminal/auth/user_manager.lua",
+            "auth/role_policy.lua": "common/role_policy.lua",
+            "system/auth_server.lua": "auth_server/system/auth_server.lua",
+            "system/user_admin.lua": "auth_server/system/user_admin.lua",
+            "setup_root.lua": "setup_root.lua",
+        },
+        "audit_server": {
+            "startup.lua": "audit_server/startup.lua",
+            "sha256.lua": "common/sha256.lua",
+            "auth/server_crypto.lua": "auth_server/auth/server_crypto.lua",
+            "auth/terminal_keys.lua": "auth_server/auth/terminal_keys.lua",
+            "auth/role_policy.lua": "common/role_policy.lua",
+            "auth/audit_config.lua": "audit_server/auth/audit_config.lua",
+            "system/audit_server.lua": "audit_server/system/audit_server.lua",
+        },
+        "terminal": {
+            "startup.lua": "terminal/startup.lua",
+            "sha256.lua": "common/sha256.lua",
+            "auth/role_policy.lua": "common/role_policy.lua",
+            "auth/login.lua": "terminal/auth/login.lua",
+            "auth/login_client.lua": "terminal/auth/login_client.lua",
+            "auth/psk.lua": "terminal/auth/psk.lua",
+            "auth/session.lua": "terminal/auth/session.lua",
+            "auth/terminal_id.txt": "terminal/auth/terminal_id.txt",
+            "system/sandbox.lua": "terminal/system/sandbox.lua",
+            "system/netcheck.lua": "terminal/system/netcheck.lua",
+            "system/audit.lua": "terminal/system/audit.lua",
+            "system/kernel.lua": "terminal/system/kernel.lua",
+            "system/ui.lua": "terminal/system/ui.lua",
+            "system/airlock_client.lua": "terminal/system/airlock_client.lua",
+            "system/airlock_ui.lua": "terminal/system/airlock_ui.lua",
+        },
+        "airlock_controller": {
+            "startup.lua": "airlock/controller/startup.lua",
+            "sha256.lua": "common/sha256.lua",
+            "auth/server_crypto.lua": "auth_server/auth/server_crypto.lua",
+            "auth/terminal_keys.lua": "auth_server/auth/terminal_keys.lua",
+            "auth/role_policy.lua": "common/role_policy.lua",
+            "auth/airlock_config.lua": "airlock/controller/auth/airlock_config.lua",
+            "system/airlock_state.lua": "airlock/controller/system/airlock_state.lua",
+            "system/airlock_controller.lua": "airlock/controller/system/airlock_controller.lua",
+        },
+    },
+    "cardkey": {
+        "server": {
+            "startup.lua": "server/startup.lua",
+            "sha256.lua": "common/sha256.lua",
+            "cardkey_mode.lua": "common/cardkey_mode.lua",
+            "auth/cardkey_config.lua": "server/auth/cardkey_config.lua",
+            "auth/cardkey_store.lua": "server/auth/cardkey_store.lua",
+            "system/cardkey_server.lua": "server/system/cardkey_server.lua",
+            "system/disk_writer.lua": "server/system/disk_writer.lua",
+            "system/cardkey_admin.lua": "server/system/cardkey_admin.lua",
+        },
+        "terminal": {
+            "startup.lua": "terminal/startup.lua",
+            "cardkey_mode.lua": "common/cardkey_mode.lua",
+            "auth/cardkey_client.lua": "terminal/auth/cardkey_client.lua",
+            "auth/cardkey_login.lua": "terminal/auth/cardkey_login.lua",
+            "auth/session.lua": "terminal/auth/session.lua",
+            "system/netcheck.lua": "terminal/system/netcheck.lua",
+            "system/sandbox.lua": "terminal/system/sandbox.lua",
+            "system/kernel.lua": "terminal/system/kernel.lua",
+            "system/ui.lua": "terminal/system/ui.lua",
+        },
+    },
+}
 
 
-def _add(zf: zipfile.ZipFile, src: Path, arc: str) -> None:
-    info = zipfile.ZipInfo(arc, FIXED_TIME)
-    info.compress_type = zipfile.ZIP_DEFLATED
-    info.external_attr = 0o644 << 16
-    zf.writestr(info, src.read_bytes())
+def _doc_files(repo: Path, project: str):
+    """Documentation files carried at the package root."""
+    out = [repo / "LICENSE"]
+    readme = repo / project / "README.md"
+    if readme.is_file():
+        out.append(readme)
+    return out
 
 
-def build(repo: Path, out: Path, project: str) -> Path:
-    src = repo / project
-    if not src.is_dir():
-        raise SystemExit(f"missing source tree: {src}")
+def _write_package(out: Path, name: str, fill) -> Path:
+    """Write out/name through a temporary file so a failed build leaves no half zip."""
+    out.mkdir(parents=True, exist_ok=True)
+    dest = out / name
+    tmp = out / (".%s.tmp" % name)
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+            fill(zf)
+        os.replace(tmp, dest)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return dest
+
+
+def build_roles(repo: Path, out: Path, project: str) -> Path:
+    src_root = repo / project
+    if not src_root.is_dir():
+        raise SystemExit(f"missing source tree: {src_root}")
     license_file = repo / "LICENSE"
     if not license_file.is_file():
         raise SystemExit(f"missing LICENSE: {license_file}")
 
+    layout = ROLE_LAYOUTS[project]
+    # Check every source before opening the archive, so a typo is a build error.
+    for role in sorted(layout):
+        for arc, rel in layout[role].items():
+            if not (src_root / rel).is_file():
+                raise SystemExit(f"{project}: missing deployment source {role}/{arc} <- {rel}")
+
     dest = out / f"{project}-v{VERSIONS[project]}.zip"
-    files = sorted((p for p in src.rglob("*") if p.is_file()), key=lambda p: p.as_posix())
-    skip = EXCLUDE_FROM_RELEASE.get(project, ())
-    if skip:
-        files = [p for p in files if not p.relative_to(src).as_posix().startswith(skip)]
-    with zipfile.ZipFile(dest, "w") as zf:
-        for path in files:
-            _add(zf, path, project + "/" + path.relative_to(src).as_posix())
-        _add(zf, license_file, "LICENSE")
+
+    def fill(zf):
+        for role in sorted(layout):
+            for arc in sorted(layout[role]):
+                release_pack.add_file(zf, src_root / layout[role][arc], role + "/" + arc)
+        for doc in _doc_files(repo, project):
+            release_pack.add_file(zf, doc, doc.name)
+
+    return _write_package(out, dest.name, fill)
+
+
+def build_pylib(repo: Path, out: Path) -> Path:
+    """The psh package store path: usr/pkgs/<manifest name>/..."""
+    src = repo / "pylib" / "pkg"
+    if not (src / "manifest").is_file():
+        raise SystemExit(f"missing pylib package manifest: {src / 'manifest'}")
+    name = None
+    for line in (src / "manifest").read_text(encoding="utf-8").splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() == "name":
+            name = value.strip()
+            break
+    if not name:
+        raise SystemExit("pylib: manifest carries no name")
+    name = name.strip()
+
+    dest = out / f"pylib-v{VERSIONS['pylib']}.zip"
+
+    def fill(zf):
+        release_pack.add_tree(zf, src, f"usr/pkgs/{name}/")
+        for doc in _doc_files(repo, "pylib"):
+            release_pack.add_file(zf, doc, doc.name)
+
+    return _write_package(out, dest.name, fill)
+
+
+def build_pyroet(repo: Path, out: Path) -> Path:
+    """The pocket computer's runtime root, ready to unzip at /.
+
+    Repository -> runtime mapping (pyroet-os/README.md section 2.3):
+        startup.lua                -> /startup.lua
+        system/**                  -> /system/**
+        recovery/**                -> /recovery/**
+        ota/**                     -> /ota/** (optional publisher side)
+        install.set                -> /etc/install.set
+        examples/<name>.app        -> /pkgs/<name>.app (optional sample packages)
+        README/INSTALL/DECISIONS/P6-design/examples README -> /docs/*
+    Development material (tests/, tools/) stays out.
+    """
+    src = repo / "pyroet-os"
+    if not src.is_dir():
+        raise SystemExit(f"missing source tree: {src}")
+    if not (repo / "LICENSE").is_file():
+        raise SystemExit(f"missing LICENSE: {repo / 'LICENSE'}")
+
+    dest = out / f"pyroet-os-v{VERSIONS['pyroet-os']}.zip"
+
+    def fill(zf):
+        release_pack.add_file(zf, src / "startup.lua", "startup.lua")
+        release_pack.add_tree(zf, src / "system", "system/")
+        release_pack.add_tree(zf, src / "recovery", "recovery/")
+        release_pack.add_tree(zf, src / "ota", "ota/")
+        release_pack.add_file(zf, src / "install.set", "etc/install.set")
+        release_pack.add_tree(zf, src / "examples", "pkgs/",
+                              exclude=lambda rel: rel == "README.txt")
+        docs = [
+            (src / "README.md", "docs/README.md"),
+            (src / "INSTALL.txt", "docs/INSTALL.txt"),
+            (src / "DECISIONS.md", "docs/DECISIONS.md"),
+            (src / "P6-design.md", "docs/P6-design.md"),
+            (src / "examples" / "README.txt", "docs/EXAMPLES.txt"),
+        ]
+        for path, arc in docs:
+            release_pack.add_file(zf, path, arc)
+        release_pack.add_file(zf, repo / "LICENSE", "LICENSE")
+
+    return _write_package(out, dest.name, fill)
+
+
+BUILDERS = {
+    "sentinel": lambda repo, out: build_roles(repo, out, "sentinel"),
+    "cardkey": lambda repo, out: build_roles(repo, out, "cardkey"),
+    "pylib": build_pylib,
+    "pyroet-os": build_pyroet,
+}
+
+
+def report(dest: Path) -> None:
+    with zipfile.ZipFile(dest) as zf:
+        members = zf.namelist()
+    top = sorted({name.split("/", 1)[0] for name in members})
+    print(f"{dest}  {dest.stat().st_size} B  sha256={release_pack.sha256_file(dest)}  files={len(members)}  top={top}")
+
+
+def _manifest_version(path: Path) -> str:
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() == "version" and value.strip():
+            return value.strip()
+    raise SystemExit("missing version in %s" % path)
+
+
+def run_external(repo: Path, out: Path, project: str, notes_out=None) -> Path:
+    """Delegate a project that keeps its own builder, into the unified tree."""
+    if project == "pyromputer-os":
+        cmd = [sys.executable, str(repo / "pyromputer-os" / "tools" / "release.py"),
+               "--out", str(out)]
+        dest = out / "pyromputer-os.zip"
+    elif project == "dcnet":
+        cmd = [sys.executable, str(repo / "pyromputer-os" / "tools" / "release_dcnet.py"),
+               "--out", str(out)]
+        if notes_out:
+            cmd += ["--notes-out", notes_out]
+        version = _manifest_version(repo / "pyromputer-os" / "tools" / "pkgs" / "dcnet" / "manifest")
+        dest = out / ("dcnet-v%s.zip" % version)
+    elif project == "rpv1":
+        shell = shutil.which("pwsh") or shutil.which("powershell")
+        if not shell:
+            raise SystemExit("rpv1 build needs PowerShell (pwsh or powershell) on PATH")
+        cmd = [shell, "-NoProfile", "-File", str(repo / "rpv1" / "poc" / "build-dist.ps1"),
+               "-OutDir", str(out)]
+        dest = out / ("rpv1-v%s.zip" % VERSIONS["rpv1"])
+    else:
+        raise SystemExit("unknown project: %s" % project)
+    print("build: %s" % " ".join(cmd))
+    subprocess.run(cmd, cwd=str(repo), check=True)
+    if not dest.is_file():
+        raise SystemExit("%s builder did not produce %s" % (project, dest))
     return dest
 
 
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def write_index(out: Path) -> Path:
+    """Write one checksum index for every package in the unified release dir."""
+    index = out.parent / "SHA256SUMS.txt"
+    lines = ["%s  %s" % (release_pack.sha256_file(p), p.name)
+             for p in sorted(out.glob("*.zip"), key=lambda path: path.name)]
+    index.write_text("\n".join(lines) + "\n", encoding="ascii", newline="\n")
+    return index
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="build the project release zips")
-    parser.add_argument("--project", choices=sorted(VERSIONS), help="build one project (default: all)")
-    parser.add_argument("--out", default="dist/release", help="output directory (default: dist/release)")
+    parser = argparse.ArgumentParser(
+        description="build every project's one release package into the unified dist/ tree")
+    parser.add_argument("--project", action="append", choices=PROJECTS,
+                        help="project to build (repeatable; default: all seven)")
+    parser.add_argument("--out", default="dist/release",
+                        help="release output directory (default: <repo>/dist/release)")
     parser.add_argument("--repo", default=".", help="repository root (default: .)")
+    parser.add_argument("--clean", action="store_true",
+                        help="remove <repo>/dist first, then rebuild the selected projects")
+    parser.add_argument("--notes-out", default=None,
+                        help="dcnet only: optional path for the GitHub release body")
     args = parser.parse_args()
 
     repo = Path(args.repo).resolve()
     out = (repo / args.out).resolve() if not Path(args.out).is_absolute() else Path(args.out)
+    if args.clean:
+        dist_root = (repo / "dist").resolve()
+        try:
+            out.relative_to(dist_root)
+        except ValueError:
+            raise SystemExit("--clean only applies to an output inside %s" % dist_root)
+        # Only remove the artifact-manager directories; unrelated local files
+        # under dist/ (for example old test images) are left alone.
+        for managed in (dist_root / "release", dist_root / "build"):
+            if managed.exists():
+                shutil.rmtree(managed)
+        index = dist_root / "SHA256SUMS.txt"
+        if index.exists():
+            index.unlink()
     out.mkdir(parents=True, exist_ok=True)
 
-    for project in [args.project] if args.project else sorted(VERSIONS):
-        dest = build(repo, out, project)
-        with zipfile.ZipFile(dest) as zf:
-            members = zf.namelist()
-            top = sorted({name.split("/", 1)[0] for name in members})
-        print(f"{dest}  {dest.stat().st_size} B  sha256={sha256(dest)}  files={len(members)}  top={top}")
+    selected = args.project or PROJECTS
+    for project in selected:
+        if project in BUILDERS:
+            dest = BUILDERS[project](repo, out)
+        else:
+            dest = run_external(repo, out, project, args.notes_out)
+        report(dest)
+    index = write_index(out)
+    print("index: %s (%d package(s) in %s)" % (index, len(list(out.glob("*.zip"))), out))
 
 
 if __name__ == "__main__":

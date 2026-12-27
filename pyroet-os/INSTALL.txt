@@ -8,34 +8,35 @@ in-game paths.
   smaller screens degrade to one status line).
 - 1,000,000 B computer storage (default quota). Before a system update keep
   about 601,778 B free: image 401,778 B + backup cap 200,000 B.
-- Release archive pyroet-os-v1.0.0.zip (pyroet-os/ tree plus LICENSE).
-  tests/ and tools/ are NOT shipped (development material).
+- Release archive pyroet-os-v1.0.0.zip: ONE package whose tree IS the pocket
+  computer's production root filesystem (see section 1). tests/ and tools/
+  are NOT shipped (development material).
 - A modem for networking or a rednet install (the modem is auto-discovered;
   pocket computers have no sides). Without one the system still boots; net
   reports degraded.
 - /recovery/*.lua is optional for booting but is the only rescue path.
 
-1. ARCHIVE -> TARGET PATHS
-Copy each member with a prefix swap:
-  pyroet-os/startup.lua            -> /startup.lua
-  pyroet-os/system/startup.lua     -> /system/startup.lua
-  pyroet-os/system/boot.lua        -> /system/boot.lua
-  pyroet-os/system/kernel/*.lua    -> /system/kernel/*.lua
-  pyroet-os/system/rpv/*.lua       -> /system/rpv/*.lua
-  pyroet-os/system/net/*.lua       -> /system/net/*.lua
-  pyroet-os/system/system/*.app/** -> /system/system/*.app/**
-  pyroet-os/recovery/*.lua         -> /recovery/*.lua
-  pyroet-os/ota/*.lua              -> /ota/*.lua   (optional; publisher side only,
-                                                      never runs on the pocket)
-  pyroet-os/install.set            -> /etc/install.set   (optional)
-  pyroet-os/README.md              -> /docs/README.md    (optional)
-  pyroet-os/INSTALL.txt            -> /docs/INSTALL.txt  (optional)
-  pyroet-os/DECISIONS.md           -> /docs/DECISIONS.md (optional)
-  pyroet-os/P6-design.md           -> /docs/P6-design.md (optional)
-  LICENSE                          -> /docs/LICENSE      (optional)
+1. ARCHIVE LAYOUT = TARGET ROOT FILESYSTEM
+The archive members are already at their production paths. Unzip the CONTENTS
+of pyroet-os-v1.0.0.zip at the root of the pocket computer's filesystem; no
+prefix swap is needed:
+  startup.lua -> /startup.lua
+  system/**   -> /system/**   (startup.lua, boot.lua, kernel/, rpv/, net/,
+                              system/*.app/**)
+  recovery/** -> /recovery/**   (optional for booting; the only rescue path)
+  ota/**      -> /ota/**        (optional; publisher side only, never runs on
+                                 the pocket)
+  etc/install.set -> /etc/install.set   (optional)
+  pkgs/*.app/**   -> /pkgs/*.app/**     (optional sample packages; NOT image
+                                         payload, a fresh image does not list
+                                         them in install.set)
+  docs/**     -> /docs/**       (optional: README, INSTALL, DECISIONS,
+                                 P6-design, EXAMPLES)
+  LICENSE     -> /LICENSE       (optional license text)
 Rules: /startup.lua is the only file CraftOS runs; it must load
 /system/startup.lua. /apps and /etc are user data. /boot.ok, /boot.tries and
-/update.* are runtime state -- never copy them from the archive.
+/update.* are runtime state -- the package carries none of them; never copy
+such files from a running machine into an image.
 
 2. GETTING FILES ONTO A POCKET
 A pocket cannot mount a disk, so a drive on a desktop is only a step.
@@ -171,9 +172,11 @@ Then check: ls /system ; ls /system/kernel ; ls /system/system ; ls /recovery
                 aborted so the handheld keeps no half package.
      files      (optional example package) a read-only file manager: up/down,
                 enter to open/view, b or backspace up, r refresh, h hidden,
-                q quit. Not in the image: copy examples/files.app to /pkgs/files.app
-     net        (optional example package, not in the image) copy examples/net.app
-                to /pkgs/net.app, then install it from the installer or Update
+                q quit. Not in the image: the package ships it as pkgs/files.app
+                (unzipped at the root: /pkgs/files.app)
+     net        (optional example package, not in the image) the package ships
+                it as pkgs/net.app (unzipped: /pkgs/net.app), then install it
+                from the installer or Update
      web        (optional example package) text browser: default page about:home (built in,
                 no network needed), enter opens the address from /etc/browser.home,
                 addresses are http(s)://..., local:/path (a file on this computer)

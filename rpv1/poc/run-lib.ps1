@@ -17,12 +17,13 @@ param(
 
 $root = $Root
 if (-not $root) { $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path) }
+$repoRoot = Split-Path -Parent $root
 $data = Join-Path $root "craftos-lib-$Mode"
 $exe = "C:\Program Files\CraftOS-PC\CraftOS-PC_console.exe"
 $rpvdir = Join-Path $root "poc\rpv"
 $rpventry = Join-Path $root "poc\rpv.lua"
 $examples = Join-Path $root "poc\examples"
-$dist = Join-Path $root "dist"
+$dist = Join-Path $repoRoot "dist\build\rpv1"
 $out = Join-Path $root "poc\out"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 

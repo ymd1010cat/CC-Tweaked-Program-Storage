@@ -2,23 +2,30 @@
 """Make the rpv1 dist tree carry the repository MITNC-1.0 license.
 
 Usage:
-    python postprocess-dist.py [repo_root] [version]
+    python postprocess-dist.py [repo_root] [version] [dist_dir] [zip_out_dir]
 
 repo_root defaults to two levels above this script (the repository root).
 version defaults to 1.0.0 and should match build-dist.ps1's -Version value.
+dist_dir is the generated deployment tree (default <repo>/dist/build/rpv1,
+the unified build staging tree). zip_out_dir is where the final package is
+written (default <repo>/dist/release).
 
 The script is idempotent and only uses the Python standard library:
 
-  1. copy <repo>/LICENSE -> rpv1/dist/LICENSE
+  1. copy <repo>/LICENSE -> <dist_dir>/LICENSE
   2. prepend the 4-line pure "--" MITNC-1.0 header to rpv.lua, rpv-bundle.lua
-     and install.lua inside rpv1/dist/ unless the file already starts with it;
+     and install.lua inside <dist_dir>/ unless the file already starts with it;
      an existing legacy MIT header is upgraded in place
   3. rewrite the deployment README.md license paragraph and file list,
      upgrading the legacy MIT wording or the older no-license wording
-  4. regenerate rpv1/dist/MANIFEST.txt: sha256 / crc32 / size / path for every
+  4. regenerate <dist_dir>/MANIFEST.txt: sha256 / crc32 / size / path for every
      shipped file (includes LICENSE, excludes MANIFEST.txt and the zip)
-  5. rebuild rpv1/dist/rpv-<version>.zip with the rpv-<version>/ folder at the
-     zip root (LICENSE and MANIFEST.txt included)
+  5. write <dist_dir>/../release/rpv1-v<version>.zip (or zip_out_dir) as ONE
+     package whose root IS the
+     production deployment layout: rpv.lua, rpv/, compat/, examples/, the
+     installer, bundle, docs, LICENSE and MANIFEST.txt sit directly at the zip
+     root, so unzipping at a computer root gives /rpv.lua and /rpv/. There is
+     no wrapper directory.
 
 All generated text here is ASCII; the copied LICENSE is kept verbatim.
 """
@@ -90,12 +97,14 @@ def main(argv: list) -> int:
     if not version or "/" in version or "\\" in version:
         raise SystemExit(f"invalid version: {version!r}")
 
-    dist = repo / "rpv1" / "dist"
+    dist = Path(argv[3]).resolve() if len(argv) > 3 else repo / "dist" / "build" / "rpv1"
+    zip_out = Path(argv[4]).resolve() if len(argv) > 4 else repo / "dist" / "release"
     license_src = repo / "LICENSE"
     if not dist.is_dir():
         raise SystemExit(f"missing dist directory: {dist}")
     if not license_src.is_file():
         raise SystemExit(f"missing license file: {license_src}")
+    zip_out.mkdir(parents=True, exist_ok=True)
 
     # 1. LICENSE ---------------------------------------------------------------
     (dist / "LICENSE").write_bytes(license_src.read_bytes())
@@ -159,11 +168,11 @@ def main(argv: list) -> int:
     (dist / "MANIFEST.txt").write_bytes(("\n".join(lines) + "\n").encode("ascii"))
 
     # 5. zip -------------------------------------------------------------------
-    zip_path = dist / f"rpv-{version}.zip"
+    zip_path = zip_out / f"rpv1-v{version}.zip"
     zip_files = dist_files(dist, skip_manifest=False, skip_zip=True)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for p in zip_files:
-            arc = f"rpv-{version}/{p.relative_to(dist).as_posix()}"
+            arc = p.relative_to(dist).as_posix()
             info = zipfile.ZipInfo(arc, date_time=ZIP_DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16

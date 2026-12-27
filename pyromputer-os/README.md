@@ -109,30 +109,45 @@ python tools/deploy.py --target <介质目录> --part modules
 
 ## 发布构建
 
-发布资产（五个 zip + 安装说明 + 校验和）由一个受版本管理的脚本从零构建：
+按仓库的**一个项目一个包**规则，发布只有一个 zip，由受版本管理的脚本从零构建：
 
 ```
-python pyromputer-os/tools/release.py --out dist/release
+python tools/build_release.py --project pyromputer-os   # 统一入口（全部项目: python tools/build_release.py）
+# -> dist/release/pyromputer-os.zip
+# 等价：python pyromputer-os/tools/release.py --out dist/release
 ```
 
-`--out` 缺省就是仓库根下的 `dist/release`（`dist/` 被 gitignore，产物不入库）。脚本
-只用 Python 标准库，先在 `--out` 下的临时目录里跑 `tools/twopart.py` 与
-`tools/fontdisk.py`，再打包桌面包和包服务器；整个产物集齐之后才替换上一次的文件，
-中途失败不会留下半套产物。
+所有构建产物统一放在仓库根 `dist/`（gitignore，不入库）：最终包在 `dist/release/`，校验索引是
+`dist/SHA256SUMS.txt`，dcnet 的中间产物在 `dist/build/dcnet/`。脚本
+只用 Python 标准库，先在 `--out` 下的临时目录里跑 `tools/twopart.py`（正常版与
+`--without-craftos` 变体各一次）、`tools/fontdisk.py` 与 `tools/respack/make_pack.py`，
+再打包桌面、包服务器和文档；整包写完后才原子替换上一次的文件，中途失败不会留下半套
+产物。zip 由 `tools/release_pack.py` 写出（成员排序、固定时间戳 1980-01-01 与 0644），
+同一内容重复构建字节相同。
 
-| 文件 | 内容 |
-| --- | --- |
-| `pyromputer-os-part1-computer.zip` | 电脑本机那一半，解压后是 zip 根 |
-| `pyromputer-os-part2-system-modules.zip` | 带 `.pkgsys` 的系统模块介质 |
-| `pyromputer-os-fonts-size12-two-disks.zip` | `part1/` + `part2/` 两块 CJK 字形介质 |
-| `pyromputer-os-gnome-<version>.zip` | 桌面包 `gnome/`（含 `bin/`、`lib/`、`manifest`） |
-| `pyromputer-os-pkgserver.zip` | `pkgserver.lua`、`netd.lua` + 静态 `require()` 闭包 + `rpv/` + `repo/gnome/` |
-| `pyromputer-os-INSTALL.txt` | 部署说明：每个包是什么、复制到哪、许可证 |
-| `SHA256SUMS.txt` | 五个 zip 的 sha256（`sha256sum -c` 可校验） |
+包内不是仓库目录，而是**生产部署结构**——每个顶层文件夹是一台机器、一块介质或一个待安装
+包，文件夹里的相对路径就是它在实机上的路径：
 
-每个 zip 根上都有仓库的 `LICENSE`；font 的每个 `partN/`、`gnome/` 以及
-`repo/gnome/` 里都有 `THIRD_PARTY_LICENSES`。包服务器写完之后会重新读成品 zip，断言
-其中每个静态 `require()` 都能解析到包内文件，否则构建失败。
+| 包内文件夹 | 是什么 | 放哪 |
+| --- | --- | --- |
+| `computer/` | 电脑本机盘的那一半（`startup.lua`、`firstboot.lua`、加载期闭包的 `lib/`、`usr/`、`etc/` 与根文件）；即 `tools/twopart.py` 的 `part1/` | 把**内容**复制到电脑文件系统根 |
+| `system-modules/` | 带 `.pkgsys` 标记的系统模块介质根（`usr/pkgs/<包>/lib/<模块>.lua`、`rpv/`）；即 `twopart.py` 的 `part2/` | 把**内容**复制到可移动介质的根 |
+| `fonts/part1/`、`fonts/part2/` | 两块 CJK 字形介质根（各自有 `cc_fonts.marker`、`fonts/`、`THIRD_PARTY_LICENSES`），由 `tools/fontdisk.py` 生成，互不通用 | `fonts/part1`、`fonts/part2` 各对应一块介质，把该文件夹**内容**复制到那块介质的根 |
+| `fonts/FONTSET.txt` | 字体集说明（哪块盘带哪些分片） | 不复制到介质，仅包内元数据 |
+| `gnome/` | 桌面包 `gnome`（`manifest`、`bin/`、`lib/gnome/`、`THIRD_PARTY_LICENSES`） | 整个目录复制到包存储的 `usr/pkgs/gnome/`（电脑上是 `/usr/pkgs/gnome/`） |
+| `pkgserver/` | 包服务器根：`pkgserver.lua`、`netd.lua` + 静态 `require()` 闭包 `lib/` + `rpv/` + `repo/gnome/` + `etc/pkg.conf.example` + `README.txt` | 把**内容**复制到做包服务器那台电脑的根 |
+| `resourcepack/psh-cjk-font.zip` | Minecraft 客户端资源包（`tools/respack/make_pack.py` 生成；只给 `lang zh`/CJK 显示用） | 放进 `<minecraft>/resourcepacks/` 并在游戏里启用；**不要**解压进任何游戏内电脑 |
+| `no-craftos/computer/` | 不带 `usr/cmd/craftos.lua` 的本机盘变体（`craftos` 命令不存在） | 与正常版一样把**内容**复制到电脑根；与正常的 `system-modules/` 共用（构建时校验模块半完全一致、本机盘只差这一个文件） |
+| `INSTALL.txt` | 部署说明：每个文件夹是什么、复制到哪、许可证 | 包根文档 |
+| `README.md`、`LICENSE` | 本文件与仓库 MITNC-1.0 许可证 | 包根文档 |
+
+等价的手动 staging 命令仍可用：`python tools/deploy.py --target <电脑目录> --part base
+--with-etc`（无 craftos 加 `--without-craftos`）与 `--part modules`；`twopart.py` 也新增
+了 `--without-craftos`，让变体按同一套系统模块包布局生成。
+
+包服务器写完之后会重新读取暂存的 `pkgserver/`，断言其中每个静态 `require()` 都能解析到
+包内文件，否则构建失败。`THIRD_PARTY_LICENSES` 在每个字体介质根、`gnome/` 与
+`pkgserver/repo/gnome/` 中。
 
 ## 常用命令
 
@@ -416,13 +431,16 @@ IPv4 风格寻址、路由、DHCP-lite、名字服务、组播域与 AEAD 控制
 
 ## 内置 dcnet 分布式计算网络（可选包）
 
-`tools/pkgs/dcnet/` 是 dcnet 的 psh 包（由仓库顶层的 `dcnet/` 项目生成：
+`tools/pkgs/dcnet/` 是 dcnet psh 包的手写骨架（`manifest`、`README`、`bin/dcnet.lua`、
+`etc/dcnet.conf.example`）；完整包由仓库顶层的 `dcnet/` 项目生成到统一构建区
+`<仓库根>/dist/build/dcnet/psh-pkg/`：
 
     python tools/build_dcnet_pkg.py
 
-）。包安装到 `<存储>/usr/pkgs/dcnet` 后，`dcnet` 命令通过包清单进入 `PATH`。把
-`tools/pkgs/dcnet/` 放进 `pkgserver` 的 `/repo/dcnet/` 后用 `pkg install dcnet` 安装；也可以
-直接把整个目录复制到存储器的 `/usr/pkgs/dcnet/`。
+）。包安装到 `<存储>/usr/pkgs/dcnet` 后，`dcnet` 命令通过包清单进入 `PATH`。把生成目录
+`dist/build/dcnet/psh-pkg/` 的内容放进 `pkgserver` 的 `/repo/dcnet/` 后用 `pkg install dcnet`
+安装；也可以直接把整个生成目录复制到存储器的 `/usr/pkgs/dcnet/`。发布时由
+`python tools/build_release.py --project dcnet` 打进统一的 `dist/release/dcnet-v1.3.2.zip`。
 
 | 命令 | 作用 |
 | --- | --- |
@@ -453,8 +471,8 @@ IPv4 风格寻址、路由、DHCP-lite、名字服务、组播域与 AEAD 控制
 
 `dcnet cmd <命令行>` 也把一行命令放进同一个队列；`dcnet log [N]` 显示最近 N 行主控日志。
 
-**计算端镜像**：`python tools/build_worker.py` 生成 `dist/worker-image/`（15 个文件，
-约 123 KB），只包含：
+**计算端镜像**：`python tools/build_worker.py` 生成统一构建区
+`<仓库根>/dist/build/dcnet/worker-image/`（15 个文件，约 130 KB），只包含：
 
     startup.lua         循环运行 dcnet worker --headless
     usr/pkgs/dcnet/     worker 需要的 9 个模块 + 命令入口 + manifest

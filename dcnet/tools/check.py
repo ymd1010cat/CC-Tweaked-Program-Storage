@@ -16,10 +16,11 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(ROOT)
 SRC = os.path.join(ROOT, "src")
 LIB = os.path.join(SRC, "lib")
 JOBS = os.path.join(SRC, "jobs")
-DIST = os.path.join(ROOT, "dist")
+DIST = os.path.join(REPO, "dist", "build", "dcnet", "dist")
 
 problems = []
 
@@ -119,7 +120,7 @@ def check_dist():
     for name in ("master.lua", "worker.lua", "screen.lua", "bootstrap.lua"):
         p = os.path.join(DIST, name)
         if not os.path.exists(p):
-            problems.append("缺少产物 dist/%s（先运行 tools/build.py）" % name)
+            problems.append("缺少产物 dist/build/dcnet/dist/%s（先运行 tools/build.py）" % name)
 
 
 def main():

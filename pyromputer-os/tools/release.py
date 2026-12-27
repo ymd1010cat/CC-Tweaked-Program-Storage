@@ -1,45 +1,48 @@
 #!/usr/bin/env python3
-"""release.py - build the complete Pyromputer OS release asset set in one command.
+"""release.py - build the Pyromputer OS release as ONE deployment package.
 
     python pyromputer-os/tools/release.py --out DIR
 
-The default is dist/release under the repository root. Every run builds from
-scratch in a temporary directory below --out, then writes the seven files:
+Build rule: one project, one package.  The default output is
+<repository>/dist/release/pyromputer-os.zip.  The directories inside it are the
+production deployment layout -- each one is a target root or an installable
+package:
 
-    pyromputer-os-part1-computer.zip          the computer's own disk
-    pyromputer-os-part2-system-modules.zip    the system module medium
-    pyromputer-os-fonts-size12-two-disks.zip  the CJK glyph media (part1/, part2/)
-    pyromputer-os-gnome-<version>.zip         the desktop package (gnome/)
-    pyromputer-os-pkgserver.zip               the package server
-    pyromputer-os-INSTALL.txt                 the deployment note
-    SHA256SUMS.txt                        sha256 of the five zips
+    computer/              the computer's own disk (contents -> computer root)
+    system-modules/        the system module medium (contents -> medium root,
+                           root carries .pkgsys)
+    fonts/part1/           CJK glyph medium 1 (contents -> its medium root)
+    fonts/part2/           CJK glyph medium 2 (contents -> its medium root)
+    fonts/FONTSET.txt      which part carries what (not copied to a medium)
+    gnome/                 the desktop package (-> <store>/usr/pkgs/gnome/)
+    pkgserver/             the package server root (contents -> server root)
+    resourcepack/psh-cjk-font.zip
+                           Minecraft client resource pack, not an in-game file
+    no-craftos/computer/   alternate computer disk without usr/cmd/craftos.lua;
+                           pair it with the same system-modules/ medium
 
-WHY ONE TRACKED SCRIPT AND NOT THE OLD dist/build-ux/assemble.py
-  The previous release was assembled ad hoc: assemble.py lived in dist/, which
-  is gitignored, so the layout of the release existed only on the machine that
-  happened to build it. This file is the same assembly logic kept in the tree:
-  it runs tools/twopart.py and tools/fontdisk.py for the two halves and the
-  glyph media, packs the gnome package and the package server, and writes the
-  deployment note and checksums. dist/ is still only the output location.
+Development material (tests/, tools/, docs of the repository) is not deployed.
+Every run builds from scratch in a temporary directory below --out and only
+moves the finished zip into place once the whole package has been assembled and
+checked, so a failed build leaves a previous release untouched.
 
-WHAT THE ARCHIVES CARRY
-  Every zip carries the repository LICENSE (MITNC-1.0) at its zip root. Each font
-  partN/ carries THIRD_PARTY_LICENSES (SIL OFL 1.1, copied here because
-  tools/fontdisk.py does not ship it), and the gnome package carries it inside
-  gnome/ and repo/gnome/ in the package server archive.
+The unified repository entry point is `python tools/build_release.py`
+(or `--project pyromputer-os`); it calls this script with --out dist/release.
 
-  The package server's require() closure is resolved statically: every module
-  reached from pkgserver.lua and netd.lua, directly or transitively, is packed
-  into lib/, and the whole rpv/ tree ships beside it. After the zip is written
-  it is re-read, and every require() in its Lua sources must resolve to a file
-  inside the zip -- the same check the previous build made.
+The build reuses the deployment tools rather than duplicating their rules:
+  * tools/twopart.py + tools/deploy.py decide which module goes on the computer
+    and which goes on the system module medium, in the package layout the psh
+    mount and pkg code read;
+  * tools/fontdisk.py lays the CJK glyph shards onto the two font media;
+  * tools/pkgs/gnome is the desktop package;
+  * the package server's require() closure is resolved statically and checked
+    against the staged pkgserver/ tree.
 
-  No zip binary is used (Python's zipfile writes the archives), and the script
-  is stdlib-only. The generated text files are ASCII with LF endings.
+The zip is written by tools/release_pack.py: sorted members, fixed timestamps
+and fixed modes, so repeated builds of the same tree are byte-identical.
 """
 
 import argparse
-import hashlib
 import os
 import re
 import shutil
@@ -52,27 +55,28 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 UX = os.path.dirname(TOOLS)
 REPO = os.path.dirname(UX)
 
+sys.path.insert(0, os.path.join(REPO, "tools"))
+import release_pack                                             # noqa: E402
+
 LICENSE = os.path.join(REPO, "LICENSE")
 THIRD_PARTY = os.path.join(UX, "THIRD_PARTY_LICENSES")
 GNOME_SRC = os.path.join(UX, "tools", "pkgs", "gnome")
 PKG_CONF = os.path.join(UX, "etc", "pkg.conf")
 TWOPART = os.path.join(TOOLS, "twopart.py")
 FONTDISK = os.path.join(TOOLS, "fontdisk.py")
+RESPACK = os.path.join(TOOLS, "respack", "make_pack.py")
 RPV_SRC = os.path.join(UX, "rpv")
+
+PACKAGE_NAME = "pyromputer-os.zip"
+RESOURCE_PACK = "psh-cjk-font.zip"
+
+# tools/deploy.py's own bookkeeping inside part1/; never part of the machine.
+DEPLOY_MANIFEST = "deploy-manifest.json"
 
 # computer_space_limit's default; the whole point of the two-part split.
 COMPUTER_LIMIT = 1000000
 # A CraftOS floppy. tools/fontdisk.py refuses a part over it by itself.
 FLOPPY = 1228800
-
-# Host/server-side files at the project root that are NOT part of the client
-# computer image. pkgserver.lua and netd.lua ship only in
-# pyromputer-os-pkgserver.zip; deploy.py's manifest is host bookkeeping.
-CLIENT_EXCLUDE_ROOT = frozenset({
-    "pkgserver.lua",
-    "netd.lua",
-    "deploy-manifest.json",
-})
 
 # The same expression tools/twopart.py's neighbours use: a require() call whose
 # argument is one literal module name. Dynamic requires are not resolvable
@@ -81,14 +85,14 @@ REQUIRE_RE = re.compile(
     r"require\s*,?\s*\(?\s*[\"']([A-Za-z0-9_.\-]+)[\"']")
 
 # Modules a CraftOS/CraftOS-PC machine provides, plus the rpv stack, which is
-# copied whole rather than by require() name. Exactly like the previous build.
+# copied whole rather than by require() name.
 EXPECTED_MISSING = {"rednet", "cc.crypto", "rpv"}
 
 PKGSERVER_README = """\
 psh package server
 ==================
 
-This is the server side of `pkg install`, plus the data channel daemon:
+This folder is the server side of `pkg install`, plus the data channel daemon:
 
     pkgserver.lua      the package repository server (channel pkg-repo)
     netd.lua           push/pull/rexec data channel daemon
@@ -98,7 +102,7 @@ This is the server side of `pkg install`, plus the data channel daemon:
     etc/pkg.conf.example  the configuration both programs read
 
 RUNNING IT
-  Copy the contents of this archive to the root of the computer that serves
+  Copy the CONTENTS of this folder to the root of the computer that serves
   packages (so that pkgserver.lua is at /pkgserver.lua and lib/ at /lib/).
   Copy etc/pkg.conf.example to /etc/pkg.conf and edit channel, key, repo_dir
   and (optionally) modem. The programs also accept the defaults baked into
@@ -115,9 +119,9 @@ RUNNING IT
   the package name; the version is read from its manifest).
 
 LICENSES
-  LICENSE is the MITNC-1.0 license of the psh project. THIRD_PARTY_LICENSES inside
-  repo/gnome/ carries the SIL Open Font License 1.1 notices for the font
-  renderings used by the desktop.
+  The package root LICENSE is the MITNC-1.0 license of the psh project.
+  THIRD_PARTY_LICENSES inside repo/gnome/ carries the SIL Open Font License 1.1
+  notices for the font renderings used by the desktop.
 """
 
 
@@ -127,14 +131,6 @@ class ReleaseError(Exception):
 
 def fail(message):
     raise ReleaseError(message)
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def run_tool(script, argv):
@@ -147,48 +143,47 @@ def run_tool(script, argv):
              % (os.path.basename(script), result.returncode))
 
 
-def add_file(zf, src, arcname):
-    with open(src, "rb") as handle:
-        data = handle.read()
-    zf.writestr(arcname, data)
+def write_text(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="ascii", newline="\n") as handle:
+        handle.write(text)
 
 
-def add_tree(zf, src_root, arc_prefix="", exclude_root=()):
+def copy_tree(src_root, dst_root, exclude=None):
+    """Copy files below src_root to dst_root; exclude(rel) drops a path."""
     if not os.path.isdir(src_root):
         fail("missing directory: %s" % src_root)
-    total = 0
+    count = 0
     for dirpath, dirnames, filenames in os.walk(src_root):
         dirnames.sort()
         for name in sorted(filenames):
             full = os.path.join(dirpath, name)
             rel = os.path.relpath(full, src_root).replace(os.sep, "/")
-            if not arc_prefix and rel in exclude_root:
+            if exclude is not None and exclude(rel):
                 continue
-            add_file(zf, full, arc_prefix + rel)
-            total += 1
-    return total
+            dst = os.path.join(dst_root, *rel.split("/"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(full, dst)
+            count += 1
+    return count
 
 
-def tree_measure(root, exclude_root=()):
+def tree_measure(root, exclude=None):
     """(bytes, files) of a tree: the sum of the file contents."""
     size, count = 0, 0
     for base, _dirs, files in os.walk(root):
         for name in files:
-            rel = os.path.relpath(os.path.join(base, name), root).replace(os.sep, "/")
-            if rel in exclude_root:
+            full = os.path.join(base, name)
+            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            if exclude is not None and exclude(rel):
                 continue
-            size += os.path.getsize(os.path.join(base, name))
+            size += os.path.getsize(full)
             count += 1
     return size, count
 
 
-def write_text(path, text):
-    with open(path, "w", encoding="ascii", newline="\n") as handle:
-        handle.write(text)
-
-
 def gnome_version():
-    """The version the gnome manifest carries; the zip name uses it."""
+    """The version the gnome manifest carries."""
     manifest = os.path.join(GNOME_SRC, "manifest")
     if not os.path.isfile(manifest):
         fail("missing gnome manifest: %s" % manifest)
@@ -211,9 +206,8 @@ def module_path(name):
 def static_closure(start_files):
     """Every module reached from the start files by a require() in the source.
 
-    This is a superset of the load-time closure on purpose: a module that is
-    only loaded inside a function (pcall(require, "osguard") in perm) is still
-    needed the first time that function runs.
+    A superset of the load-time closure on purpose: a module that is only
+    loaded inside a function is still needed the first time that function runs.
     """
     seen = {}
     todo = list(start_files)
@@ -236,86 +230,10 @@ def static_closure(start_files):
     return seen, missing
 
 
-def build_part1(twopart_dir, zip_path):
-    tree = os.path.join(twopart_dir, "part1")
-    if not os.path.isdir(tree):
-        fail("tools/twopart.py produced no part1/: %s" % tree)
-    size, files = tree_measure(tree, CLIENT_EXCLUDE_ROOT)
-    if size > COMPUTER_LIMIT:
-        fail("part1 is %d B, over computer_space_limit %d B"
-             % (size, COMPUTER_LIMIT))
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        add_tree(zf, tree, exclude_root=CLIENT_EXCLUDE_ROOT)
-        add_file(zf, LICENSE, "LICENSE")
-    return size, files
-
-
-def build_part2(twopart_dir, zip_path):
-    tree = os.path.join(twopart_dir, "part2")
-    if not os.path.isdir(tree):
-        fail("tools/twopart.py produced no part2/: %s" % tree)
-    if not os.path.isfile(os.path.join(tree, ".pkgsys")):
-        fail("part2 has no .pkgsys marker at its root: %s" % tree)
-    if not os.path.isdir(os.path.join(tree, "usr")):
-        fail("part2 has no usr/ directory: %s" % tree)
-    size, files = tree_measure(tree)
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        add_tree(zf, tree)
-        # an explicit directory entry so the archive says usr/ exists even for
-        # tools that do not infer it from the files below it
-        zf.writestr("usr/", b"")
-        add_file(zf, LICENSE, "LICENSE")
-    return size, files
-
-
-def font_parts(fonts_dir):
-    """The partN directories tools/fontdisk.py wrote, in ascending order."""
-    if not os.path.isdir(fonts_dir):
-        fail("tools/fontdisk.py produced no set directory: %s" % fonts_dir)
-    parts = []
-    for name in sorted(os.listdir(fonts_dir)):
-        path = os.path.join(fonts_dir, name)
-        if os.path.isdir(path) and re.fullmatch(r"part[0-9]+", name):
-            parts.append(name)
-    if not parts:
-        fail("no partN/ directory under %s" % fonts_dir)
-    if parts != ["part1", "part2"]:
-        # the asset is defined as two media; a set of another size is not the
-        # file this release promises (fontdisk.py refuses a set that does not
-        # fit, so this is about the shape, not about capacity)
-        fail("expected the two font media part1/ and part2/, got: %s"
-             % ", ".join(parts))
-    return parts
-
-
-def build_fonts(fonts_dir, zip_path):
-    # fontdisk.py does not copy the notices: put them in every part root so a
-    # medium that is copied to a real floppy carries the OFL text with it.
-    parts = font_parts(fonts_dir)
-    for part in parts:
-        shutil.copyfile(THIRD_PARTY,
-                        os.path.join(fonts_dir, part, "THIRD_PARTY_LICENSES"))
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        for part in parts:
-            add_tree(zf, os.path.join(fonts_dir, part), part + "/")
-        fontset = os.path.join(fonts_dir, "FONTSET.txt")
-        if os.path.isfile(fontset):
-            add_file(zf, fontset, "FONTSET.txt")
-        add_file(zf, LICENSE, "LICENSE")
-    sizes = {part: tree_measure(os.path.join(fonts_dir, part))[0]
-             for part in parts}
-    return sizes
-
-
-def build_gnome(zip_path):
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        add_tree(zf, GNOME_SRC, "gnome/")
-        add_file(zf, THIRD_PARTY, "gnome/THIRD_PARTY_LICENSES")
-        add_file(zf, LICENSE, "LICENSE")
-    return os.path.getsize(zip_path)
-
-
-def build_pkgserver(zip_path, gnome_version_text):
+def build_pkgserver(stage, gnome_version_text):
+    """Stage pkgserver/ with its require() closure and verify what was written."""
+    pkg = os.path.join(stage, "pkgserver")
+    os.makedirs(pkg, exist_ok=True)
     closure, missing = static_closure([
         ("pkgserver", os.path.join(UX, "pkgserver.lua")),
         ("netd", os.path.join(UX, "netd.lua")),
@@ -324,157 +242,143 @@ def build_pkgserver(zip_path, gnome_version_text):
     if unexpected:
         fail("unresolved require(s): " + ", ".join(unexpected))
     rpv_root = os.path.abspath(RPV_SRC)
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        add_file(zf, os.path.join(UX, "pkgserver.lua"), "pkgserver.lua")
-        add_file(zf, os.path.join(UX, "netd.lua"), "netd.lua")
-        for name in sorted(closure):
-            if name in ("pkgserver", "netd"):
-                continue
-            src = closure[name]
-            # rpv/ is copied whole below, in its own layout: publishing its
-            # modules flat would promise names nothing asks for
-            if os.path.dirname(os.path.abspath(src)) == rpv_root:
-                continue
-            arc = "lib/" + name + ".lua"
-            add_file(zf, src, arc)
-        add_tree(zf, RPV_SRC, "rpv/")
-        add_tree(zf, GNOME_SRC, "repo/gnome/")
-        add_file(zf, THIRD_PARTY, "repo/gnome/THIRD_PARTY_LICENSES")
-        add_file(zf, PKG_CONF, "etc/pkg.conf.example")
-        zf.writestr("README.txt",
-                    PKGSERVER_README % {"version": gnome_version_text})
-        add_file(zf, LICENSE, "LICENSE")
 
-    # Verification: every require() in the archive's Lua sources must resolve
-    # to a file inside the archive. Re-read the finished zip so the check is
-    # about what was written, not about what was meant to be written.
-    with zipfile.ZipFile(zip_path) as zf:
-        names = set(zf.namelist())
-        problems = []
-        for entry in sorted(names):
-            if not entry.endswith(".lua"):
+    def put(src, rel):
+        dst = os.path.join(pkg, *rel.split("/"))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
+
+    put(os.path.join(UX, "pkgserver.lua"), "pkgserver.lua")
+    put(os.path.join(UX, "netd.lua"), "netd.lua")
+    for name in sorted(closure):
+        if name in ("pkgserver", "netd"):
+            continue
+        src = closure[name]
+        # rpv/ is copied whole below, in its own layout: publishing its modules
+        # flat would promise names nothing asks for.
+        if os.path.dirname(os.path.abspath(src)) == rpv_root:
+            continue
+        put(src, "lib/" + name + ".lua")
+    copy_tree(RPV_SRC, os.path.join(pkg, "rpv"))
+    copy_tree(GNOME_SRC, os.path.join(pkg, "repo", "gnome"))
+    shutil.copyfile(THIRD_PARTY, os.path.join(pkg, "repo", "gnome", "THIRD_PARTY_LICENSES"))
+    put(PKG_CONF, "etc/pkg.conf.example")
+    write_text(os.path.join(pkg, "README.txt"),
+               PKGSERVER_README % {"version": gnome_version_text})
+
+    # Verification: every require() in the staged server sources must resolve
+    # to a file inside pkgserver/, read from disk after it was written.
+    names = set()
+    for base, _dirs, files in os.walk(pkg):
+        for filename in files:
+            full = os.path.join(base, filename)
+            names.add(os.path.relpath(full, pkg).replace(os.sep, "/"))
+    problems = []
+    for entry in sorted(names):
+        if not entry.endswith(".lua"):
+            continue
+        with open(os.path.join(pkg, *entry.split("/")), "r",
+                  encoding="ascii", errors="replace") as handle:
+            text = handle.read()
+        for dep in REQUIRE_RE.findall(text):
+            if dep in EXPECTED_MISSING:
                 continue
-            text = zf.read(entry).decode("ascii", "replace")
-            for dep in REQUIRE_RE.findall(text):
-                if dep in EXPECTED_MISSING:
-                    continue
-                if ("lib/%s.lua" % dep) in names or \
-                   ("rpv/%s.lua" % dep) in names:
-                    continue
-                if entry.startswith("repo/gnome/"):
-                    # the gnome package resolves its own modules through the
-                    # package path of the installing machine, not this server
-                    continue
-                problems.append("%s requires %s" % (entry, dep))
+            if ("lib/%s.lua" % dep) in names or ("rpv/%s.lua" % dep) in names:
+                continue
+            if entry.startswith("repo/gnome/"):
+                # the gnome package resolves through the installing machine's
+                # package path, not through this server
+                continue
+            problems.append("%s requires %s" % (entry, dep))
     if problems:
         fail("closure check failed:\n  " + "\n  ".join(problems))
-    return len(closure), sorted(closure)
+    return sorted(closure)
 
 
 def install_text(sizes):
-    """The deployment note: what each archive is, where it goes, licenses."""
-    p1, p1f = sizes["part1"]
-    p2, p2f = sizes["part2"]
-    fonts = sizes["fonts"]
+    """The deployment note carried at the package root."""
     lines = []
     add = lines.append
-    add("psh release set")
-    add("===============")
+    add("pyromputer-os release package")
+    add("==============================")
     add("")
-    add("Built by tools/release.py from the psh project tree. It runs")
-    add("tools/twopart.py (part1/, part2/) and tools/fontdisk.py (the CJK glyph")
-    add("media), then packs the desktop package and the package server. Sizes")
-    add("below are measured when this build was made. A CraftOS computer's")
-    add("filesystem is capped by computer_space_limit, %d B by default, and a"
-        % COMPUTER_LIMIT)
-    add("CraftOS floppy holds %d B:" % FLOPPY)
+    add("Built by pyromputer-os/tools/release.py. ONE package carries every")
+    add("deployment directory; each directory is a target root or an installable")
+    add("package. Sizes are measured when this build was made. A CraftOS computer's")
+    add("filesystem is capped by computer_space_limit, %d B by default, and a" % COMPUTER_LIMIT)
+    add("CraftOS floppy holds %d B." % FLOPPY)
     add("")
-    archive = [
-        ("pyromputer-os-part1-computer.zip", p1,
-         "%2d files  the computer" % p1f),
-        ("pyromputer-os-part2-system-modules.zip", p2,
-         "%2d files  the medium" % p2f),
-        ("pyromputer-os-fonts-size12-two-disks.zip", sizes["fonts_zip"],
-         "the glyph media"),
-        ("pyromputer-os-gnome-%s.zip" % sizes["gnome_version"],
-         sizes["gnome_zip"], "the desktop package"),
-        ("pyromputer-os-pkgserver.zip", sizes["pkgserver_zip"],
-         "the package server"),
-    ]
-    for name, size, note in archive:
-        add("  %-38s %9d B  %s" % (name, size, note))
+    add("  folder                      bytes  what it is / where it goes")
+    add("  -------------------------  ------  ---------------------------------------")
+    add("  computer/                 %7d  computer's own disk (contents -> computer root)" % sizes["computer"])
+    add("  system-modules/           %7d  system module medium (contents -> medium root)" % sizes["system_modules"])
+    add("  fonts/part1/              %7d  CJK glyph medium 1 (contents -> its medium root)" % sizes["fonts"]["part1"])
+    add("  fonts/part2/              %7d  CJK glyph medium 2 (contents -> its medium root)" % sizes["fonts"]["part2"])
+    add("  gnome/                    %7d  desktop package (-> <store>/usr/pkgs/gnome/)" % sizes["gnome"])
+    add("  pkgserver/                %7d  package server root (contents -> server root)" % sizes["pkgserver"])
+    add("  resourcepack/             %7d  Minecraft client resource pack psh-cjk-font.zip" % sizes["resourcepack"])
+    add("  no-craftos/computer/      %7d  alternate computer disk without the craftos command" % sizes["no_craftos_computer"])
     add("")
-    add("WHAT EACH ARCHIVE IS")
+    add("WHERE TO COPY EACH FOLDER")
     add("")
-    add("  part1 is the shell on the computer's own disk: startup.lua, lib/ (the")
-    add("  load-time closure), usr/, etc/ and the root files. It boots on its own;")
-    add("  the machine reaches a login prompt without the medium.")
+    add("  computer/")
+    add("      Copy the CONTENTS (startup.lua, firstboot.lua, lib/, usr/, etc/ and")
+    add("      the other root files) to the ROOT of the computer's filesystem. On")
+    add("      CraftOS-PC a computer is one directory, for example")
+    add("      %APPDATA%\\CraftOS-PC\\computer\\<id>. It boots on its own to a login")
+    add("      prompt; the machine needs no medium to reach the shell.")
     add("")
-    add("  part2 is the shell's own optional modules on a removable medium: the")
-    add("  file transfer, the package manager, the manual pages, the services and")
-    add("  the RPV1 network stack. They live at usr/pkgs/<package>/lib/<module>.lua")
-    add("  and are reached by MOUNTING the medium, which puts those directories on")
-    add("  package.path. This is why the medium root must carry the marker .pkgsys:")
-    add("  it marks a SYSTEM MODULE store (modules that are part of the")
-    add("  installation), which is different from .pkgstore (an ordinary store of")
-    add("  extra packages). Without the medium the machine still boots and runs;")
-    add("  those modules are the part that goes missing.")
+    add("  system-modules/")
+    add("      Copy the CONTENTS (the .pkgsys marker and usr/) to the ROOT of the")
+    add("      removable medium. Not into a subdirectory: the marker is looked for at")
+    add("      the medium root. The medium is the SYSTEM MODULE store: the shell's")
+    add("      lazy modules live at usr/pkgs/<package>/lib/<module>.lua and mounting")
+    add("      the medium puts them on package.path. Without the medium the machine")
+    add("      still boots and runs; those modules are the part that goes missing.")
     add("")
-    add("  The font archive holds the CJK glyph set at size 12 split over two")
-    add("  media: part1/ and part2/ are each one medium, and FONTSET.txt says")
-    add("  which part carries what. Each part root carries cc_fonts.marker and a")
-    add("  fonts/ directory; the parts are not interchangeable.")
+    add("  fonts/part1/  and  fonts/part2/")
+    add("      Each partN/ is one medium. Copy the CONTENTS of partN/")
+    add("      (cc_fonts.marker, fonts/, THIRD_PARTY_LICENSES) to the ROOT of its")
+    add("      own medium, one medium per part. The parts are not interchangeable;")
+    add("      fonts/FONTSET.txt (package metadata) says which part carries what.")
     add("")
-    add("  The gnome archive is the desktop package: gnome/manifest, gnome/bin/")
-    add("  and gnome/lib/gnome/. The manifest names it gnome and versions it.")
+    add("  gnome/")
+    add("      This directory is a ready desktop package: gnome/manifest, gnome/bin/")
+    add("      and gnome/lib/gnome/. Copy the whole gnome/ directory into a package")
+    add("      store's usr/pkgs/: /usr/pkgs/gnome/ on the computer, or")
+    add("      <medium>/usr/pkgs/gnome/ on an ordinary store medium.")
     add("")
-    add("  The package server archive is the server side of pkg install plus the")
-    add("  data channel daemon: pkgserver.lua and netd.lua at its root, their")
-    add("  require() closure in lib/, the RPV1 stack in rpv/, a ready package in")
-    add("  repo/gnome/, and the configuration sample in etc/.")
+    add("  pkgserver/")
+    add("      Copy the CONTENTS to the ROOT of the computer that serves packages, so")
+    add("      pkgserver.lua is at /pkgserver.lua, lib/ at /lib/, rpv/ at /rpv/,")
+    add("      repo/gnome/ at /repo/gnome/ and etc/ at /etc/. Then copy")
+    add("      etc/pkg.conf.example to /etc/pkg.conf and edit channel, key, repo_dir")
+    add("      and (optionally) modem.")
     add("")
-    add("WHERE TO COPY EACH ARCHIVE")
+    add("  resourcepack/psh-cjk-font.zip")
+    add("      Minecraft CLIENT resource pack (pack_format 15 = 1.20.1): replaces")
+    add("      the 128-191 subpixel block range with this system's CJK glyphs.")
+    add("      Only lang zh needs it. Put it into <minecraft>/resourcepacks/ and")
+    add("      enable it in Options > Resource Packs. Do NOT unpack it into any")
+    add("      in-game computer. The in-game glyphs are fonts/part1 and part2 above.")
     add("")
-    add("  part1  Copy the CONTENTS of the archive (startup.lua, lib/, usr/, etc/,")
-    add("         .settings, ...) to the ROOT of the computer's filesystem. On")
-    add("         CraftOS-PC a computer is one directory, for example")
-    add("         %APPDATA%\\CraftOS-PC\\computer\\<id>.")
-    add("")
-    add("  part2  Copy the CONTENTS of the archive (the file .pkgsys and the")
-    add("         directory usr/) to the ROOT of the removable medium. Not into a")
-    add("         subdirectory: the marker is looked for at the medium root, and a")
-    add("         medium without it is not a store.")
-    add("")
-    add("  fonts  Copy the CONTENTS of partN/ (cc_fonts.marker and fonts/) to the")
-    add("         ROOT of its own medium, one medium per part. part1 is %d B and"
-        % fonts.get("part1", 0))
-    add("         part2 is %d B; a CraftOS floppy holds %d B."
-        % (fonts.get("part2", 0), FLOPPY))
-    add("")
-    add("  gnome  Copy the gnome/ directory (a directory named gnome) into a")
-    add("         package store's usr/pkgs/: on the computer that is")
-    add("         /usr/pkgs/gnome/, on an ordinary store <medium>/usr/pkgs/gnome/.")
-    add("         The manifest names the package, so no extra registration is")
-    add("         needed.")
-    add("")
-    add("  pkgserver  Copy the CONTENTS of the archive to the ROOT of the computer")
-    add("         that serves packages, so pkgserver.lua is at /pkgserver.lua, lib/")
-    add("         at /lib/ and repo/gnome/ at /repo/gnome/. Then copy")
-    add("         etc/pkg.conf.example to /etc/pkg.conf and edit channel, key,")
-    add("         repo_dir and (optionally) modem.")
+    add("  no-craftos/computer/")
+    add("      The alternate computer disk built without usr/cmd/craftos.lua: the")
+    add("      craftos command does not exist on it. Copy its CONTENTS to the ROOT")
+    add("      of the computer's filesystem and use the SAME system-modules/ medium")
+    add("      as the normal build (the modules half is identical; verified at")
+    add("      build time). Use computer/ when the craftos command is wanted.")
     add("")
     add("LICENSES")
-    add("  Every archive carries LICENSE at its zip root: the MITNC-1.0 license of the")
-    add("  psh project (Copyright (c) 2026 ymd1010cat).")
+    add("  LICENSE at the package root is the MITNC-1.0 license of the psh project")
+    add("  (Copyright (c) 2026 ymd1010cat).")
     add("")
     add("  THIRD_PARTY_LICENSES is the SIL Open Font License 1.1 notice for Noto")
     add("  Sans SC, the font the CJK glyph renderings are derived from. It is")
-    add("  included in each font medium's root (part1/ and part2/), inside the")
-    add("  gnome package (gnome/), and inside repo/gnome/ in the package server")
-    add("  archive. The font software itself is not redistributed; the bitmap")
-    add("  data derived from it is.")
-    add("")
-    add("  Full texts: LICENSE (MITNC-1.0) and THIRD_PARTY_LICENSES (OFL 1.1).")
+    add("  included in each font medium root (fonts/part1/, fonts/part2/), inside")
+    add("  the gnome package (gnome/) and inside pkgserver/repo/gnome/. The font")
+    add("  software itself is not redistributed; the bitmap data derived from it")
+    add("  is. Full texts: LICENSE (MITNC-1.0) and THIRD_PARTY_LICENSES (OFL 1.1).")
     add("")
     return "\n".join(lines)
 
@@ -488,73 +392,144 @@ def build(out):
     os.makedirs(out, exist_ok=True)
     work = tempfile.mkdtemp(prefix=".release-", dir=out)
     try:
-        staging = os.path.join(work, "zips")
-        os.makedirs(staging)
+        stage = os.path.join(work, "stage")
+        os.makedirs(stage)
 
+        # The two standard deployment halves, straight from twopart.py (which
+        # asks tools/deploy.py for the split).
         twopart_dir = os.path.join(work, "twopart")
         run_tool(TWOPART, ["--out", twopart_dir])
+        part1 = os.path.join(twopart_dir, "part1")
+        part2 = os.path.join(twopart_dir, "part2")
+        copy_tree(part1, os.path.join(stage, "computer"),
+                  exclude=lambda rel: rel == DEPLOY_MANIFEST)
+        copy_tree(part2, os.path.join(stage, "system-modules"))
+        if not os.path.isfile(os.path.join(stage, "system-modules", ".pkgsys")):
+            fail("twopart output has no .pkgsys marker at the medium root")
+
+        # Same installation without the craftos command: another computer
+        # disk half, same modules half.
+        nocraftos_dir = os.path.join(work, "twopart-no-craftos")
+        run_tool(TWOPART, ["--out", nocraftos_dir, "--without-craftos"])
+        nc_part1 = os.path.join(nocraftos_dir, "part1")
+        nc_part2 = os.path.join(nocraftos_dir, "part2")
+        normal_craftos = os.path.isfile(os.path.join(part1, "usr", "cmd", "craftos.lua"))
+        variant_craftos = os.path.isfile(os.path.join(nc_part1, "usr", "cmd", "craftos.lua"))
+        if not normal_craftos or variant_craftos:
+            fail("no-craftos variant is wrong: normal has craftos=%s, variant has craftos=%s"
+                 % (normal_craftos, variant_craftos))
+        craftos_rel = "usr/cmd/craftos.lua"
+        fp_normal = release_pack.tree_fingerprint(
+            part1, exclude=lambda rel: rel in (DEPLOY_MANIFEST, craftos_rel))
+        fp_variant = release_pack.tree_fingerprint(
+            nc_part1, exclude=lambda rel: rel == DEPLOY_MANIFEST)
+        if fp_normal != fp_variant:
+            fail("no-craftos computer half differs from the normal one by more than " + craftos_rel)
+        if release_pack.tree_fingerprint(part2) != release_pack.tree_fingerprint(nc_part2):
+            fail("no-craftos modules half differs from the normal modules half")
+        copy_tree(nc_part1, os.path.join(stage, "no-craftos", "computer"),
+                  exclude=lambda rel: rel == DEPLOY_MANIFEST)
+
+        # The CJK glyph media.
         fonts_dir = os.path.join(work, "fonts")
         run_tool(FONTDISK, ["--set-out", fonts_dir])
+        parts = []
+        for name in sorted(os.listdir(fonts_dir)):
+            path = os.path.join(fonts_dir, name)
+            if os.path.isdir(path) and re.fullmatch(r"part[0-9]+", name):
+                parts.append(name)
+        if parts != ["part1", "part2"]:
+            fail("expected the two font media part1/ and part2/, got: %s"
+                 % ", ".join(parts))
+        for part in parts:
+            dst = os.path.join(stage, "fonts", part)
+            copy_tree(os.path.join(fonts_dir, part), dst)
+            # fontdisk.py does not copy the notices: every medium root carries them.
+            shutil.copyfile(THIRD_PARTY, os.path.join(dst, "THIRD_PARTY_LICENSES"))
+        fontset = os.path.join(fonts_dir, "FONTSET.txt")
+        if os.path.isfile(fontset):
+            # fontdisk.py prints its own temporary build paths into the
+            # CraftOS-PC --mount-rw example lines. Those paths change every
+            # run and are host-specific, so the package copy names the
+            # package-relative directories instead; everything else is kept
+            # verbatim. Without this the zip bytes change on every rebuild.
+            with open(fontset, "r", encoding="ascii", newline="") as handle:
+                text = handle.read().replace("\r\n", "\n")
+            for part in parts:
+                text = text.replace(os.path.join(fonts_dir, part),
+                                    "<package>/fonts/" + part)
+            text = text.replace(fonts_dir, "<package>/fonts")
+            if work in text or out in text:
+                fail("fonts/FONTSET.txt still carries host build paths")
+            write_text(os.path.join(stage, "fonts", "FONTSET.txt"), text)
 
+        # The desktop package.
+        copy_tree(GNOME_SRC, os.path.join(stage, "gnome"))
+        shutil.copyfile(THIRD_PARTY, os.path.join(stage, "gnome", "THIRD_PARTY_LICENSES"))
+
+        # The package server.
         version = gnome_version()
-        names = {
-            "part1": "pyromputer-os-part1-computer.zip",
-            "part2": "pyromputer-os-part2-system-modules.zip",
-            "fonts": "pyromputer-os-fonts-size12-two-disks.zip",
-            "gnome": "pyromputer-os-gnome-%s.zip" % version,
-            "pkgserver": "pyromputer-os-pkgserver.zip",
+        closure = build_pkgserver(stage, version)
+
+        # The Minecraft client resource pack; it belongs to the psh package and
+        # is not part of any in-game computer image.
+        resource_pack = os.path.join(work, RESOURCE_PACK)
+        run_tool(RESPACK, ["--out", resource_pack, "--quiet"])
+        if not os.path.isfile(resource_pack):
+            fail("resource pack was not produced: %s" % resource_pack)
+        rp_dir = os.path.join(stage, "resourcepack")
+        os.makedirs(rp_dir, exist_ok=True)
+        shutil.copyfile(resource_pack, os.path.join(rp_dir, RESOURCE_PACK))
+
+        # Root documents.
+        shutil.copyfile(LICENSE, os.path.join(stage, "LICENSE"))
+        shutil.copyfile(os.path.join(UX, "README.md"), os.path.join(stage, "README.md"))
+
+        sizes = {
+            "computer": tree_measure(os.path.join(stage, "computer"))[0],
+            "system_modules": tree_measure(os.path.join(stage, "system-modules"))[0],
+            "fonts": {part: tree_measure(os.path.join(stage, "fonts", part))[0]
+                      for part in parts},
+            "gnome": tree_measure(os.path.join(stage, "gnome"))[0],
+            "pkgserver": tree_measure(os.path.join(stage, "pkgserver"))[0],
+            "resourcepack": os.path.getsize(os.path.join(rp_dir, RESOURCE_PACK)),
+            "no_craftos_computer": tree_measure(os.path.join(stage, "no-craftos", "computer"))[0],
         }
-        paths = {key: os.path.join(staging, name)
-                 for key, name in names.items()}
+        if sizes["computer"] > COMPUTER_LIMIT:
+            fail("computer half is %d B, over computer_space_limit %d B"
+                 % (sizes["computer"], COMPUTER_LIMIT))
+        if sizes["no_craftos_computer"] > COMPUTER_LIMIT:
+            fail("no-craftos computer half is %d B, over computer_space_limit %d B"
+                 % (sizes["no_craftos_computer"], COMPUTER_LIMIT))
+        write_text(os.path.join(stage, "INSTALL.txt"), install_text(sizes))
 
-        sizes = {}
-        sizes["part1"] = build_part1(twopart_dir, paths["part1"])
-        sizes["part2"] = build_part2(twopart_dir, paths["part2"])
-        sizes["fonts"] = build_fonts(fonts_dir, paths["fonts"])
-        sizes["fonts_zip"] = os.path.getsize(paths["fonts"])
-        sizes["gnome_version"] = version
-        sizes["gnome_zip"] = build_gnome(paths["gnome"])
-        _count, closure = build_pkgserver(paths["pkgserver"], version)
-        sizes["pkgserver_zip"] = os.path.getsize(paths["pkgserver"])
-
-        write_text(os.path.join(staging, "pyromputer-os-INSTALL.txt"),
-                   install_text(sizes))
-
-        sums = []
-        for key in ("part1", "part2", "fonts", "gnome", "pkgserver"):
-            sums.append("%s  %s" % (sha256(paths[key]), names[key]))
-        write_text(os.path.join(staging, "SHA256SUMS.txt"),
-                   "\n".join(sums) + "\n")
-
-        # Move everything into place only once the whole set is built, so a
-        # failure halfway leaves a previous release untouched.
-        final_names = [names[k] for k in
-                       ("part1", "part2", "fonts", "gnome", "pkgserver")]
-        final_names += ["pyromputer-os-INSTALL.txt", "SHA256SUMS.txt"]
-        for name in final_names:
-            os.replace(os.path.join(staging, name), os.path.join(out, name))
-
-        print("release: %s" % out)
-        for key in ("part1", "part2", "fonts", "gnome", "pkgserver"):
-            print("  %9d B  %s"
-                  % (os.path.getsize(os.path.join(out, names[key])),
-                     names[key]))
-        print("  closure: %d modules (%s)"
-              % (len(closure) - 2,
-                 " ".join(n for n in closure
-                          if n not in ("pkgserver", "netd"))))
-        print("  sha256: see SHA256SUMS.txt")
+        # One package; move it into place only after everything succeeded.
+        tmp_zip = os.path.join(work, PACKAGE_NAME)
+        release_pack.write_zip(tmp_zip, stage)
+        final = os.path.join(out, PACKAGE_NAME)
+        os.replace(tmp_zip, final)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+    with zipfile.ZipFile(final) as zf:
+        members = zf.namelist()
+    print("release: %s  %d B  sha256=%s  files=%d"
+          % (final, os.path.getsize(final), release_pack.sha256_file(final), len(members)))
+    print("  computer %d B, system-modules %d B, fonts part1 %d B part2 %d B, gnome %d B, pkgserver %d B"
+          % (sizes["computer"], sizes["system_modules"], sizes["fonts"]["part1"],
+             sizes["fonts"]["part2"], sizes["gnome"], sizes["pkgserver"]))
+    print("  pkgserver closure: %d modules (%s)"
+          % (len(closure) - 2,
+             " ".join(n for n in closure if n not in ("pkgserver", "netd"))))
+    return final
 
 
 def main(argv):
     parser = argparse.ArgumentParser(
-        description="build the complete Pyromputer OS release asset set")
+        description="build the Pyromputer OS release as one deployment package")
     parser.add_argument(
         "--out", default=os.path.join(REPO, "dist", "release"),
-        help="directory to write the seven release files in "
-             "(default: <repository>/dist/release)")
+        help="directory to write %s in (default: <repository>/dist/release)" % PACKAGE_NAME)
     args = parser.parse_args(argv)
     try:
         build(os.path.abspath(args.out))

@@ -2,14 +2,14 @@
 
 用法：
     master.lua           直接从源码目录运行（开发用，模块从 lib/ 读）
-    /dccomp/master.lua   打包后的单文件版本（推荐，dist/master.lua）
+    /dccomp/master.lua   打包后的单文件版本（推荐，dist/build/dcnet/dist/master.lua）
 
 本文件在打包版里由 tools/build.py 追加在模块表后面，因此开头的
 "开发模式加载器"在 dist 版本中会自动跳过。
 ]]
 
 -- ── 开发模式：从磁盘加载模块 ────────────────────────────────────────────
--- （打包版：dist/master.lua 会在前面内置模块表并定义 dc_require）
+-- （打包版：dist/build/dcnet/dist/master.lua 会在前面内置模块表并定义 dc_require）
 if not _G.dc_require then
     local cache = {}
     local self = (arg and arg[0]) or (shell and shell.getRunningProgram and shell.getRunningProgram())

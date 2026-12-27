@@ -139,13 +139,13 @@
   - 验收：**CraftOS-PC** `pwsh -File poc\run-lib.ps1` = PASS（7/7，历史记录）；
     **真机** `run-mc.ps1 -Scenario lib -Target fabric` = PASS（7/7，历史记录，含 4009 B 分片重装）
   - 附带修掉一个 API 泄漏：`rpv.icmp_echo` 现在自己记录发送时间，外部程序不再需要写 `node.ping_sent[seq]`
-- ✅ **内部部署包**（不对外分发、无 License）：`pwsh -File poc\build-dist.ps1` 生成 `dist/`
+- ✅ **内部部署包**（不对外分发、无 License）：`python tools/build_release.py --project rpv1`（或 `pwsh -File rpv1\poc\build-dist.ps1`）生成统一暂存树 `dist/build/rpv1/` 与最终包 `dist/release/rpv1-v1.0.0.zip`
   - **单文件** `rpv-bundle.lua`（约 234 KB，当前 239150 B，所有模块内嵌并以原 chunk 名编译 → 报错行号仍指向 `rpv/<module>.lua`）
   - **目录形态** `rpv.lua` + `rpv/*.lua` + `compat/` + `examples/`
   - **电脑端安装器** `install.lua`：来源可为目录/软盘/HTTP(S) base URL，逐文件比对 `MANIFEST.txt` 的
     **CRC32 + 大小**（纯 Lua 计算，兼容 Lua 5.2 的 `bit32` 与 5.3+ 的真实位运算），装完加载并建节点自检
     （`INSTALL_OK files=20 verified=20` / `INSTALL_VERIFY ok=true version=RPV1 modules=19`）
-  - `MANIFEST.txt` 同时给 **SHA256**（外部工具强校验）；`dist/rpv-1.0.0.zip` 整包
+  - `MANIFEST.txt` 同时给 **SHA256**（外部工具强校验）；`dist/release/rpv1-v1.0.0.zip` 整包
   - 验收：`run-lib.ps1 -Mode tree|bundle|install` 三种形态全部 PASS（各 7/7 断言，历史记录），
     CraftOS-PC 全量回归历史记录 **25/25**（未在本轮复核；计数随 harness 变化）
   - README 重写为部署向：[README.md](../README.md)（三种安装方式 + API 速查 + 目录 + 测试状态）

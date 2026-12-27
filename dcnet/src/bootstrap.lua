@@ -103,4 +103,4 @@ while os.clock() < deadline do
         end
     end
 end
-printError("[bootstrap] fetch timeout. Copy dist/worker.lua to " .. DEST .. " using a floppy.")
+printError("[bootstrap] fetch timeout. Copy the built worker.lua (dist/build/dcnet/dist/worker.lua) to " .. DEST .. " using a floppy.")

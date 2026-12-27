@@ -12,7 +12,8 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIST = os.path.join(ROOT, "dist")
+REPO = os.path.dirname(ROOT)
+DIST = os.path.join(REPO, "dist", "build", "dcnet", "dist")
 
 
 def scan(src):
@@ -88,7 +89,7 @@ def scan(src):
 
 def main():
     if not os.path.isdir(DIST):
-        print("还没有 dist/，先运行 tools/build.py")
+        print("还没有 dist/build/dcnet/dist/，先运行 tools/build.py")
         return 2
 
     grand = {"code": 0, "comment": 0, "string": 0}

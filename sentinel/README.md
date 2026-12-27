@@ -84,6 +84,15 @@ users.db 快照里的真实角色”规范化后再比对（见 5.3），两处�
 游戏内目录是平铺的：`/startup.lua`、`/auth/*.lua`、`/system/*.lua`、`/sha256.lua`。
 仓库里的 `.lua` 文件保持原文件名，按下面的表放到对应路径即可。
 
+发布包 `sentinel-v2.0.0.zip`（`python tools/build_release.py --project sentinel`）按**一个
+项目一个包**的规则，把下面几张部署表直接装进同一个 zip 的四个角色文件夹：
+`auth_server/`、`audit_server/`、`terminal/`、`airlock_controller/`。每个文件夹就是对应
+那台机器的根文件系统布局（共享文件如 `sha256.lua`、`auth/role_policy.lua` 已按角色放好；
+`setup_root.lua` 在 `auth_server/` 根）。部署时把目标文件夹的**内容**复制到那台电脑的根
+目录即可。终端每个机器独有的 `/auth/psk.txt` 由认证服务器控制台
+`Write Client + Key to Disk` 写入（或按 4.3 手动创建），不随包分发；运行期生成的数据库、
+密钥库、日志同样不在包里。
+
 ### 2.1 认证服务器
 
 | 游戏内路径 | 仓库来源 |

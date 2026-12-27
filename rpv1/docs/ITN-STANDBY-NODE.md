@@ -49,7 +49,9 @@ apps/backup_router.lua      <- 备机本体
 apps/ha_ctl.lua             <- 可选：在线状态 / 手工撤销
 ```
 
-`rpv1/dist/` 的库包**不含** `apps/`，app 要单独拷。
+以上文件都在仓库根的 `dist/build/rpv1/`（与 `dist/release/rpv1-v1.0.0.zip` 解压内容同构）里：库、
+`startup.lua` 与维护列表 `rpv1/maintained.txt` 列出的 `apps/*.lua` 随同一个发布包发布，
+不需要再从源码单独拷 app。
 
 ## 5. `role.txt`（三种形态，按需选一种）
 

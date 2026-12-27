@@ -110,6 +110,14 @@ CraftOS 的有线 modem 网络会把同一网络上所有外设共享给网络�
 
 ## 2. 部署文件地图
 
+发布包 `cardkey-v2.0.0.zip`（`python tools/build_release.py --project cardkey`）按**一个
+项目一个包**的规则，把下面的部署地图直接装进同一个 zip 的两个角色文件夹：`server/` 与
+`terminal/`。每个文件夹就是对应机器的根文件系统布局（`server/` 根有 `startup.lua`、
+`sha256.lua`、`cardkey_mode.lua`、`auth/`、`system/`；`terminal/` 根有 `startup.lua`、
+`cardkey_mode.lua`、`auth/`、`system/`，没有 `sha256.lua`、数据库和写盘代码）。部署时把
+目标文件夹的**内容**复制到那台电脑的根目录。`/payload/...` 由现场自行准备；pepper、
+卡密库、`admin.db`、`server_id`、日志等运行期文件由服务器首次启动/使用时生成，不随包分发。
+
 ### 2.1 服务器
 
 | 游戏内路径 | 本仓库路径 | 说明 |

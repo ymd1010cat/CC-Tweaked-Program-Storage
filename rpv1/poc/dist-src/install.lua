@@ -1,4 +1,4 @@
---[[- install.lua — RPV1 library installer (runs ON a CC:Tweaked computer).
+--[[- install.lua — RPV1 deployment installer (runs ON a CC:Tweaked computer).
 
 Three sources:
 
@@ -10,12 +10,17 @@ Options:
 
     --target <dir>     install into this directory (default "/")
     --log <file>       also write every line to this file (headless installs)
-    --no-examples      skip examples/ and docs
+    --no-examples      skip examples/, docs/ and top-level *.md documentation
     --quiet            only print the result lines
 
-It copies the library tree, verifies every file against MANIFEST.txt (CRC32 + size,
-computed in pure Lua), then loads the freshly installed library and builds a node
-to prove the install works. Prints:
+It copies the deployment tree listed in MANIFEST.txt -- the library, the
+full-node boot entry startup.lua, the maintained apps/ programs, standalone/
+tools, security/ modules and examples/ -- verifies every file against
+MANIFEST.txt (CRC32 + size, computed in pure Lua), then loads the freshly
+installed library and builds a node to prove the install works. Installing to
+the default target "/" is a full-node deployment: it writes /startup.lua and
+/apps/*.lua, so use --target <dir> or --no-examples for a library-only copy.
+Prints:
 
     INSTALL_OK files=<n> verified=<n> skipped=<n>
     INSTALL_VERIFY ok=true|false version=RPV1 modules=10

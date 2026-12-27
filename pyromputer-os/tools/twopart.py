@@ -8,6 +8,10 @@
                     packages under usr/pkgs, with the marker .pkgsys at the root
     DIR/README.txt  what to copy where, and what part 2 is for
 
+    --without-craftos  build the variant whose computer half omits
+                    usr/cmd/craftos.lua (the modules half is unchanged); the
+                    release package ships both computer halves under one zip.
+
 WHY ONE COMMAND AND NOT TWO DEPLOY CALLS AND A LOOP
   The two-part shape was assembled by hand: tools/rpv-verify/_psh-twopart.sh runs
   deploy.py twice and then moves each module into a package directory of its own.
@@ -421,7 +425,7 @@ def readme_text(source, part1, part2, packages):
     return "\n".join(out)
 
 
-def build(source, out, with_etc, sys_required, force):
+def build(source, out, with_etc, sys_required, force, without_craftos=False):
     """Produce both halves, verify them, and return the report as a table.
 
     The halves are assembled in a scratch directory inside --out and moved into
@@ -446,7 +450,7 @@ def build(source, out, with_etc, sys_required, force):
 
     work = tempfile.mkdtemp(prefix=".twopart-", dir=out)
     try:
-        report = assemble(source, work, out, with_etc, sys_required)
+        report = assemble(source, work, out, with_etc, sys_required, without_craftos)
         replace_half(os.path.join(work, "part1"), final1)
         replace_half(os.path.join(work, "part2"), final2)
     finally:
@@ -457,7 +461,7 @@ def build(source, out, with_etc, sys_required, force):
     return report
 
 
-def assemble(source, work, out, with_etc, sys_required):
+def assemble(source, work, out, with_etc, sys_required, without_craftos=False):
     """Build both halves in the scratch directory, measure and verify them."""
     part1 = os.path.join(work, "part1")
     part2 = os.path.join(work, "part2")
@@ -468,6 +472,10 @@ def assemble(source, work, out, with_etc, sys_required):
     base_argv = ["--target", part1, "--source", source, "--part", "base", "--json"]
     if with_etc:
         base_argv.append("--with-etc")
+    if without_craftos:
+        # The split and the filter stay tools/deploy.py's: this only carries
+        # its --without-craftos switch through the two-part assembly.
+        base_argv.append("--without-craftos")
     base_report = deploy_report(base_argv)
 
     sys_note = "off (--sys-optional)"
@@ -655,12 +663,16 @@ def main(argv):
     ap.add_argument("--sys-optional", action="store_true",
                     help="leave sys_required off: the machine does not report "
                          "the missing medium")
+    ap.add_argument("--without-craftos", action="store_true",
+                    dest="without_craftos",
+                    help="do not deploy usr/cmd/craftos.lua (the no-craftos variant)")
     args = ap.parse_args(argv)
     try:
         report = build(os.path.abspath(args.source), os.path.abspath(args.out),
                        with_etc=not args.no_etc,
                        sys_required=not args.sys_optional,
-                       force=args.force)
+                       force=args.force,
+                       without_craftos=args.without_craftos)
     except TwoPartError as exc:
         if args.as_json:
             print(json.dumps({"tool": "tools/twopart.py", "ok": False,

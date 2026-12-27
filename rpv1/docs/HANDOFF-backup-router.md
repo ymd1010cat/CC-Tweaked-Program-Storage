@@ -468,7 +468,7 @@ apps/backup_router.lua      ← 灰羊总署
 apps/ha_ctl.lua             ← 可选：在线状态 / 手工撤销（见 3.4）
 ```
 
-- 生成库包：`pwsh -File rpv1\poc\build-dist.ps1`，产物在 `rpv1/dist/`（**不含** `apps/`，app 要单独拷）。
+- 生成发布包：`python tools/build_release.py --project rpv1`（或 `pwsh -File rpv1\poc\build-dist.ps1`），产物统一在仓库根 `dist/release/rpv1-v1.0.0.zip`，暂存部署树在 `dist/build/rpv1/`。维护列表 `rpv1/maintained.txt` 里的程序都随包发布：`startup.lua`、`apps/core_router.lua`、`apps/backup_router.lua`、`apps/ha_ctl.lua` 等已在包内，不再需要单独拷。
 - 装机入口只有两个：`startup.lua` + `role.txt`；`node2/startup.lua` 读 `app=` 键去
   `loadfile("apps/<name>.lua")`（`node2/startup.lua:96-113`）。`app=<名字>:<参数串>` 的冒号后整串
   会作为 `args` 交给 app（`startup.lua:116`），`ha_ctl` 就靠这条吃命令行。

@@ -1,0 +1,50 @@
+# RPV1 maintained network infrastructure programs (maintenance list).
+#
+# One mapping per line:
+#     <source relative to rpv1/>    <destination relative to the staging tree>
+# The staging tree is <repo>/dist/build/rpv1 and is also the root of
+# <repo>/dist/release/rpv1-v<version>.zip, so the destination is the path inside
+# the release package. Blank lines and everything after # are
+# ignored. poc/build-dist.ps1 refuses a missing source, a duplicate destination
+# or a path that leaves the project, and copies every entry into the package.
+
+# ---- launcher: boot entry for a full RPV1 node (reads role.txt) ------------
+poc/node2/startup.lua                   startup.lua
+
+# ---- routing, hot standby and operations ----------------------------------
+poc/apps/core_router.lua                apps/core_router.lua
+poc/apps/backup_router.lua              apps/backup_router.lua
+poc/apps/ha_ctl.lua                     apps/ha_ctl.lua
+poc/apps/router.lua                     apps/router.lua
+poc/apps/routectl.lua                   apps/routectl.lua
+poc/apps/hosts.lua                      apps/hosts.lua
+poc/apps/wan_acl.lua                    apps/wan_acl.lua
+poc/apps/rednet-dir.lua                 apps/rednet-dir.lua
+poc/apps/monitor-host.lua               apps/monitor-host.lua
+poc/apps/monitor-agent.lua              apps/monitor-agent.lua
+poc/apps/panel.lua                      apps/panel.lua
+
+# ---- application-layer network services -----------------------------------
+poc/apps/rhtp_server.lua                apps/rhtp_server.lua
+poc/apps/rhtp_client.lua                apps/rhtp_client.lua
+poc/apps/rhtp_secure.lua                apps/rhtp_secure.lua
+poc/apps/http_common.lua                apps/http_common.lua
+poc/apps/http_server.lua                apps/http_server.lua
+poc/apps/http_client.lua                apps/http_client.lua
+poc/apps/http_secure.lua                apps/http_secure.lua
+poc/apps/ftp-server.lua                 apps/ftp-server.lua
+poc/apps/ftp-client.lua                 apps/ftp-client.lua
+
+# ---- standalone network programs ------------------------------------------
+poc/mc/ender-bridge.lua                 standalone/ender-bridge.lua
+poc/wan-sniffer.lua                     standalone/wan-sniffer.lua
+
+# ---- link-security modules (prototype; kept for drills and development) ----
+poc/security/crypto.lua                 security/crypto.lua
+poc/security/wpa.lua                    security/wpa.lua
+poc/security/wpa-node.lua               security/wpa-node.lua
+
+# ---- operations and protocol documents ------------------------------------
+docs/HANDOFF-backup-router.md           docs/HANDOFF-backup-router.md
+docs/ITN-STANDBY-NODE.md                docs/ITN-STANDBY-NODE.md
+docs/RHTP-1.0.md                        docs/RHTP-1.0.md

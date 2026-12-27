@@ -670,8 +670,9 @@ WINDOW_OK  : sum=913752 limit=10685760
   所以判 `SIZE_PASS`。
 - 更新窗口是**独立判定**（`SIZE_FAIL` 时也照常打印 `WINDOW` 行）：`713,752 + 200,000 = 913,752`，
   远在 10,685,760 之内；它与机身 1,000,000 B 配额不是一回事（后者是物理事实，工具不替你判断）。
-- **发布包 ≠ 镜像**：发布 zip 是完整源码集（含 `recovery/` 与两份文档），`install.set` 统计的才是镜像；
-  不要拿 zip 体积当门禁，也不要因为包里有 `recovery/` 就以为它在镜像里。
+- **发布包 ≠ 镜像**：发布 zip 是按掌机根文件系统布局的部署包（含 `recovery/`、`ota/`、`pkgs/` 示例与
+  `docs/` 文档，不含 `tests/`、`tools/` 源码），`install.set` 统计的才是镜像；不要拿 zip 体积当门禁，
+  也不要因为包里有 `recovery/` 就以为它在镜像里。
 
 ---
 
@@ -756,14 +757,25 @@ python tools/build_release.py --project pyroet-os --out dist/release
 # -> dist/release/pyroet-os-v1.0.0.zip
 ```
 
-- zip 根是 `pyroet-os/` 前缀 + 仓库根 `LICENSE`；成员按路径排序、固定 1980-01-01 时间戳与 0644，
-  同内容重复构建**字节相同**。
-- **排除** `tests/` 与 `tools/`（开发材料）；**包含** `recovery/`（砖机的唯一救援通道）、
-  `DECISIONS.md`、`P6-design.md`、`install.set`、`README.md`、`INSTALL.txt`。
-- 成员口径：`pyroet-os/` 下除 `tests/`、`tools/` 之外的**全部文件** + 根 `LICENSE`；
-  不要手算成员数，构建输出（`files=<n>` 与 zip 成员表）才是权威。
+按仓库的**一个项目一个包**规则只产出一个 zip；**整包就是掌机的生产根文件系统布局**，没有
+`pyroet-os/` 外层目录，解压内容到电脑根即完成部署（成员路径与 §2.3 的运行时映射一致）：
+
+| zip 内路径 | 实机路径 | 说明 |
+|---|---|---|
+| `startup.lua` | `/startup.lua` | ROM starter，不在 OTA 文件集内 |
+| `system/**` | `/system/**` | 唯一系统树，`install.set` 统计的镜像 payload |
+| `recovery/**` | `/recovery/**` | 砖机唯一救援通道 |
+| `etc/install.set` | `/etc/install.set` | 可选；Settings 显示条目数 |
+| `pkgs/<name>.app/**` | `/pkgs/<name>.app/**` | 可选示例应用（files/net/web，不占镜像配额） |
+| `ota/**` | `/ota/**` | 可选；发行端 OTA 服务，不跑在掌机 |
+| `docs/**` | `/docs/**` | README、INSTALL、DECISIONS、P6-design、EXAMPLES 说明 |
+| `LICENSE` | `/LICENSE` | 仓库根 MITNC-1.0 许可证 |
+
+- **排除** `tests/` 与 `tools/`（开发材料）与 `__pycache__`；其余部署相关文件全部在包内。
+- 成员按路径排序、固定 1980-01-01 时间戳与 0644，同内容重复构建**字节相同**。
+- 不要手算成员数，构建输出（`files=<n>` 与 zip 成员表）才是权威。
 - CI 用同一条命令（`.github/workflows/release-builds.yml`，tag 名 `pyroet-os`）；现场没有 git 历史，
-  所以两份设计文档必须随包发。
+  所以两份设计文档随 `docs/` 发布。
 
 ---
 

@@ -1,11 +1,20 @@
-# Build the RPV1 deployment package into dist\ (internal use; nothing is published).
+# Build the RPV1 deployment package into the repository's unified artifact tree:
+#   staging tree : <repo>/dist/build/rpv1/        (git-ignored)
+#   final package: <repo>/dist/release/rpv1-v<version>.zip
 #
-#   pwsh -File poc\build-dist.ps1                 # build + manifest + zip
+#   pwsh -File poc\build-dist.ps1                 # build + manifest + zip (default dirs)
 #   pwsh -File poc\build-dist.ps1 -Version 1.1.0
+#   pwsh -File poc\build-dist.ps1 -OutDir D:\out # another release output dir
 #
-# Produces (all ASCII, no BOM):
+# Staging tree produced below dist/build/rpv1 (all ASCII, no BOM):
 #   dist\rpv.lua                library entry point (folder layout)
 #   dist\rpv\*.lua              the modules
+#   dist\startup.lua            full-node boot entry (node2/startup.lua, reads role.txt)
+#   dist\apps\*.lua             maintained network infrastructure programs
+#   dist\standalone\*.lua       standalone ender bridge and WAN sniffer
+#   dist\security\*.lua         link-security prototype modules
+#   dist\docs\*.md              operations and protocol documents
+#   dist\MAINTAINED.txt         the maintenance list this build read
 #   dist\compat\rednet.lua      rednet compatibility shim
 #   dist\examples\*.lua         external-program examples + library self-check
 #   dist\rpv-bundle.lua         SINGLE-FILE build (drop one file on a computer)
@@ -13,17 +22,25 @@
 #   dist\API.md dist\README.md
 #   dist\LICENSE                MITNC-1.0 license (copied from the repository root)
 #   dist\MANIFEST.txt           sha256 + crc32 + size for every shipped file
-#   dist\rpv-<version>.zip      the whole thing zipped
+# Final package: dist\release\rpv1-v<version>.zip -- ONE package, production tree at zip root.
 param(
     [string]$Version = "1.0.0",
-    [string]$Root = $env:RPV_ROOT
+    [string]$Root = $env:RPV_ROOT,
+    [string]$OutDir = ""
 )
 
 $root = $Root
 if (-not $root) { $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path) }
 $env:RPV_ROOT = $root
+$repoRoot = Split-Path -Parent $root
 $poc = Join-Path $root "poc"
-$dist = Join-Path $root "dist"
+$dist = Join-Path $repoRoot "dist\build\rpv1"
+if (-not $OutDir) {
+    $OutDir = Join-Path $repoRoot "dist\release"
+} elseif (-not [System.IO.Path]::IsPathRooted($OutDir)) {
+    $OutDir = Join-Path $repoRoot $OutDir
+}
+$OutDir = [System.IO.Path]::GetFullPath($OutDir)
 $rpvdir = Join-Path $poc "rpv"
 $examples = Join-Path $poc "examples"
 $compat = Join-Path $poc "compat"
@@ -50,6 +67,37 @@ Copy-Item (Join-Path $compat "rednet.lua") (Join-Path $dist "compat\rednet.lua")
 Copy-Item (Join-Path $examples "*.lua") (Join-Path $dist "examples") -Force
 Copy-Item (Join-Path $rpvdir "API.md") (Join-Path $dist "API.md") -Force
 Copy-Item (Join-Path $poc "dist-src\install.lua") (Join-Path $dist "install.lua") -Force
+
+# ---- maintained programs ---------------------------------------------------
+# ONE maintenance list: rpv1/maintained.txt (source under rpv1/ -> package path
+# under dist/). Anything not listed stays source-only; every listed file must
+# exist or the build fails before a package is written.
+$maintainedList = Join-Path $root "maintained.txt"
+if (-not (Test-Path $maintainedList -PathType Leaf)) { throw "missing maintained list: $maintainedList" }
+$maintainedCount = 0
+$seenDest = @{}
+foreach ($raw in [System.IO.File]::ReadAllLines($maintainedList)) {
+    $line = ($raw -replace '#.*$', '').Trim()
+    if (-not $line) { continue }
+    $parts = @($line -split '\s+')
+    if ($parts.Count -ne 2) { throw "bad maintained.txt line (expected: source destination): $raw" }
+    $srcRel = $parts[0].Replace('\', '/')
+    $dstRel = $parts[1].Replace('\', '/')
+    if ([System.IO.Path]::IsPathRooted($srcRel) -or [System.IO.Path]::IsPathRooted($dstRel) -or
+        $srcRel -match '(^|/)\.\.(/|$)' -or $dstRel -match '(^|/)\.\.(/|$)') {
+        throw "maintained.txt path leaves the project: $raw"
+    }
+    $src = Join-Path $root $srcRel
+    if (-not (Test-Path $src -PathType Leaf)) { throw "maintained source missing: $srcRel" }
+    if ($seenDest.ContainsKey($dstRel)) { throw "maintained.txt destination listed twice: $dstRel" }
+    $dst = Join-Path $dist $dstRel
+    $parent = Split-Path -Parent $dst
+    if ($parent) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+    Copy-Item $src $dst -Force
+    $seenDest[$dstRel] = $true
+    $maintainedCount += 1
+}
+Copy-Item $maintainedList (Join-Path $dist "MAINTAINED.txt") -Force
 
 # ---- single-file bundle ----------------------------------------------------
 function Embed-Lua {
@@ -145,6 +193,8 @@ Copy ``rpv-bundle.lua`` to a computer and:
 
     /rpv.lua          <- entry point
     /rpv/*.lua        <- modules
+    /startup.lua      <- full-node boot entry (node2/startup.lua; reads role.txt)
+    /apps/*.lua       <- maintained network infrastructure programs
     /compat/rednet.lua  (optional: legacy rednet programs)
     /examples/*.lua   (optional)
 
@@ -187,6 +237,13 @@ fragmentation/reassembly and the stats surface, ending with
     compat/rednet.lua            rednet compatibility shim
     examples/rpv-echo.lua        minimal UDP/ICMP host
     examples/rpv-libtest.lua     library self-check (7 assertions)
+    startup.lua                  full-node boot entry (reads role.txt)
+    apps/*.lua                   maintained network infrastructure programs
+    standalone/ender-bridge.lua  standalone secure ender-modem bridge
+    standalone/wan-sniffer.lua   standalone WAN diagnostic / replay tool
+    security/*.lua               link-security prototype modules
+    docs/*.md                    operations and protocol documents
+    MAINTAINED.txt               the maintenance list (source -> package paths)
     API.md                       public API reference (stable surface)
     MANIFEST.txt                 sha256 / crc32 / size for every file
 
@@ -236,23 +293,10 @@ foreach ($f in (Get-ChildItem $dist -Recurse -File | Where-Object { $_.Name -ne 
 }
 Write-Ascii (Join-Path $dist "MANIFEST.txt") (($lines -join "`n") + "`n")
 
-# ---- zip -------------------------------------------------------------------
-$zip = Join-Path $dist "rpv-$Version.zip"
-$staging = Join-Path $env:TEMP ("rpv-dist-" + [guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Force -Path $staging | Out-Null
-$pkgDir = Join-Path $staging "rpv-$Version"
-New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
-Get-ChildItem $dist -File | Where-Object { $_.Extension -ne ".zip" } | Copy-Item -Destination $pkgDir -Force
-foreach ($sub in @("rpv", "compat", "examples")) {
-    Copy-Item (Join-Path $dist $sub) $pkgDir -Recurse -Force
-}
-Compress-Archive -Path $pkgDir -DestinationPath $zip -Force
-Remove-Item -Recurse -Force $staging
-
 # ---- license / manifest / zip post-processing ------------------------------
-# The tree and zip above are built without the license. postprocess-dist.py
-# adds LICENSE, prepends the MITNC-1.0 header, fixes the README, regenerates the
-# manifest and rebuilds the zip, so one build produces the final artifacts.
+# The staged tree is built without the license. postprocess-dist.py adds LICENSE,
+# prepends the MITNC-1.0 header, fixes the README, regenerates the manifest and
+# writes the ONE final zip into $OutDir, so one build produces the final artifacts.
 $python = Get-Command python -ErrorAction SilentlyContinue
 if ($python -and $python.CommandType -eq "Application") {
     $pyExe = $python.Source
@@ -266,16 +310,19 @@ if ($python -and $python.CommandType -eq "Application") {
     $pyArgs = @("-3")
 }
 $postprocess = Join-Path $poc "postprocess-dist.py"
-# $root is the rpv1/ project folder; postprocess-dist.py wants the repo root
-$repoRoot = Split-Path -Parent $root
-& $pyExe @pyArgs $postprocess $repoRoot $Version
+# $root is the rpv1/ project folder; postprocess-dist.py wants the repo root,
+# the version, the staging tree and the final release directory.
+& $pyExe @pyArgs $postprocess $repoRoot $Version $dist $OutDir
 if ($LASTEXITCODE -ne 0) { throw "postprocess-dist.py failed with exit code $LASTEXITCODE" }
 
 # ---- summary ---------------------------------------------------------------
 $files = Get-ChildItem $dist -Recurse -File | Sort-Object FullName
-"RPV1 dist built: $dist"
+$zip = Join-Path $OutDir "rpv1-v$Version.zip"
+"RPV1 staging tree: $dist"
+"RPV1 package     : $zip"
 "  version      : $Version"
-"  files        : $($files.Count) (+ zip)"
+"  files        : $($files.Count) in staging (+ final zip)"
+"  maintained   : $maintainedCount file(s) from maintained.txt (+ MAINTAINED.txt)"
 "  bundle size  : $([math]::Round((Get-Item (Join-Path $dist 'rpv-bundle.lua')).Length / 1KB, 1)) KB"
 "  zip size     : $([math]::Round((Get-Item $zip).Length / 1KB, 1)) KB"
 $files | ForEach-Object { "  " + $_.FullName.Substring($dist.Length + 1).Replace("\", "/") }

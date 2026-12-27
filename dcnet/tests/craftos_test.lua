@@ -17,6 +17,9 @@
 ]]
 
 local PROJECT = "/project"
+-- Unified build artifacts are mounted at /build (dist/build/dcnet under the
+-- repository root); the installer acceptance reads /build/dist/install.lua.
+local BUILD = fs.exists("/build/dist/install.lua") and "/build" or PROJECT
 local REAL_ID = os.getComputerID()
 
 local pass, fail, lines = 0, 0, {}
@@ -1250,7 +1253,7 @@ do
         if fs.exists(p) then fs.delete(p) end
     end
 
-    shell.run(PROJECT .. "/dist/install.lua", "all")
+    shell.run(BUILD .. "/dist/install.lua", "all")
     check(fs.exists("/dccomp/master.lua") and fs.getSize("/dccomp/master.lua") > 10000,
         "安装器写入了 master.lua")
     check(fs.exists("/dccomp/worker.lua") and fs.getSize("/dccomp/worker.lua") > 10000,
@@ -1266,17 +1269,17 @@ do
 
     -- 幂等：默认不覆盖
     local before = fs.getSize("/dccomp/master.lua")
-    shell.run(PROJECT .. "/dist/install.lua", "master")
+    shell.run(BUILD .. "/dist/install.lua", "master")
     check(fs.getSize("/dccomp/master.lua") == before, "重复安装默认不覆盖已存在文件")
 
     -- 开机自启
-    shell.run(PROJECT .. "/dist/install.lua", "worker", "--startup=worker")
+    shell.run(BUILD .. "/dist/install.lua", "worker", "--startup=worker")
     check(fs.exists("/startup.lua"), "生成 /startup.lua")
     local boot = readHost("/startup.lua")
     check(boot and boot:find("worker.lua", 1, true) ~= nil, "自启文件指向 worker.lua")
     fs.delete("/startup.lua")
 
-    shell.run(PROJECT .. "/dist/install.lua", "screen", "--startup=screen", "--force")
+    shell.run(BUILD .. "/dist/install.lua", "screen", "--startup=screen", "--force")
     local boot2 = readHost("/startup.lua")
     check(boot2 and boot2:find("screen.lua", 1, true) ~= nil, "自启文件可指向 screen.lua")
     fs.delete("/startup.lua")
@@ -1352,7 +1355,7 @@ out(string.format("  （注入 %d 个内置作业）", (function()
 end)()))
 
 -- 主控要有一份 worker.lua 才能用 push 分发（对应真实部署里的 /dccomp/worker.lua）
-local workerBundle = readHost(PROJECT .. "/dist/worker.lua")
+local workerBundle = readHost(BUILD .. "/dist/worker.lua")
 if workerBundle then
     fs.makeDir("/dccomp")
     local fh = fs.open("/dccomp/worker.lua", "w")
@@ -1558,7 +1561,7 @@ end
 out("")
 out("-- 场景 7：打包产物（dist）语法 + 真启动")
 for _, f in ipairs({ "master.lua", "worker.lua", "screen.lua", "bootstrap.lua", "install.lua" }) do
-    local src = readHost(PROJECT .. "/dist/" .. f)
+    local src = readHost(BUILD .. "/dist/" .. f)
     local fn, err = U["dc.util"].loadChunk(src or "", "@" .. f)
     check(fn ~= nil, "dist/" .. f .. " 语法正确" ..
         (fn and ("（" .. tostring(#(src or "")) .. " 字节）") or ("：" .. tostring(err))))
@@ -1585,7 +1588,7 @@ do
     captured, bus, blocked = {}, {}, {}
 
     local ok7, err7 = pcall(parallel.waitForAny,
-        function() shell.run(PROJECT .. "/dist/master.lua") end,
+        function() shell.run(BUILD .. "/dist/master.lua") end,
         function()
             if not waitFor("dcnet master", 30) then
                 check(false, "打包产物能启动")

@@ -20,8 +20,8 @@
 - 作业定义（做什么计算）是**独立的小文件**，主控在派任务时把**源码**通过网线
   发给节点，节点不需要预装任何作业 —— 改一行作业代码，整网立刻生效。
 - 节点掉线/卡死不会拖垮作业：任务会自动重派给别的节点（可配置重试次数）。
-- 部署只要两个文件：`dist/master.lua`（主控）与 `dist/worker.lua`（节点）；
-  要在大屏上显示，再按需加 `dist/screen.lua`（网络屏幕，见 §4.3）。
+- 部署只要两个文件：`dist/build/dcnet/dist/master.lua`（主控）与 `dist/build/dcnet/dist/worker.lua`（节点）；
+  要在大屏上显示，再按需加 `dist/build/dcnet/dist/screen.lua`（网络屏幕，见 §4.3）。
 
 ---
 
@@ -70,7 +70,7 @@ peripheral.getNames()          -- 例如 { "left", "top" }，"left" 就是那个
 ### 方式 A：软盘（不需要联网，推荐）
 
 1. 在电脑上放一个磁盘驱动器，插入软盘（Floppy Disk）。
-2. 在游戏外把 `dist/master.lua` / `dist/worker.lua` 写进软盘存档目录：
+2. 在游戏外把 `dist/build/dcnet/dist/master.lua` / `worker.lua` 写进软盘存档目录：
    `saves/<存档>/computer/<ID>/disk/`，或直接在游戏里用 `edit` 粘贴。
 3. 拷贝到目标电脑（建议放到 `/dccomp/` 下）：
 
@@ -89,7 +89,7 @@ pastebin get <id> master.lua
 
 ### 方式 C：让主控通过网线分发（新机器只要一行）
 
-主控上准备好 `/dccomp/worker.lua` 后，在新电脑上运行 `dist/bootstrap.lua`
+主控上准备好 `/dccomp/worker.lua` 后，在新电脑上运行 `dist/build/dcnet/dist/bootstrap.lua`
 （或把它的内容直接 `Ctrl+V` 粘进终端回车）。它会广播找主控、把 `worker.lua`
 拉下来、写盘并直接启动：
 
@@ -103,7 +103,7 @@ local m=peripheral.find("modem",function(_,d)return not d.isWireless()end) redne
 
 ### 方式 D：一键安装器（最省事）
 
-`dist/install.lua` 是**一个自包含的安装器**（把主控、节点、拉取器、全部作业都塞在
+`dist/build/dcnet/dist/install.lua` 是**一个自包含的安装器**（把主控、节点、拉取器、全部作业都塞在
 里面，约 457KB）：拷到任意一台电脑上运行即可。
 
 ```
@@ -152,7 +152,7 @@ end
 
 > **界面语言**：dcnet 的游戏内界面、日志与作业结果默认是**英文**（ASCII），
 > 原版 CC 字体即可正常显示，不需要中文字体资源包；需要中文时用 §4.7 的 `lang zh` 切换
-> （需要 Pyromputer OS 字体盘 + 自建的 `psh-cjk-font.zip` 资源包）。本文档为了说明方便仍用
+> （需要 Pyromputer OS 发布包 `pyromputer-os.zip` 里的字体盘 `fonts/part1`、`fonts/part2` 与客户端资源包 `resourcepack/psh-cjk-font.zip`）。本文档为了说明方便仍用
 > 中文，部分示例输出可能是旧版界面。
 
 **每台运算机：**
@@ -310,7 +310,7 @@ mon net unblock 12     # 解除屏蔽（下一次心跳就自动重连；also �
 只想让屏幕暂时断开、还要它自己回来时，用 `mon net off` 再 `on`，不要用 `kick`。
 
 屏幕文件的来源：`install.lua screen`（或 `install.lua all`）会写到
-`/dccomp/screen.lua`；也可以把 `dist/screen.lua` 直接拷到屏幕电脑；Pyromputer OS 下用
+`/dccomp/screen.lua`；也可以把 `dist/build/dcnet/dist/screen.lua` 直接拷到屏幕电脑；Pyromputer OS 下用
 `dcnet screen`。屏幕端和主控之间同样有消息签名：集群设了 `setkey` 时，屏幕电脑也要
 `set dcnet.key <同一个密钥>`（或 `screen.lua --key=<密钥>`），否则会被丢弃。
 
@@ -407,11 +407,11 @@ lang en         # 切回英文
 中文显示复用了 Pyromputer OS 的 CJK 模块（`cjk.lua` / `cjk_fonts.lua` / `cjk_shards.lua`，
 原名 `cc_chinese.lua` / `cc_fonts.lua` / `cc_font_shards.lua`）。需要准备两样东西：
 
-1. **字形介质**：把 Pyromputer OS 的字体盘（release 资产
-   `pyromputer-os-fonts-size12-two-disks.zip` 里的两张盘）插到主控电脑的磁盘驱动器上；
+1. **字形介质**：把 Pyromputer OS 单包 `pyromputer-os.zip` 里的两张字体盘
+   （`fonts/part1/`、`fonts/part2/` 各自是一块介质）插到主控电脑的磁盘驱动器上；
    模块按 `cc_fonts.marker` 自动找盘，大小 8/12/16 按优先级自动选。
-2. **客户端字体资源包**：直接下载 dcnet release 里的 `psh-cjk-font.zip`（pack_format 15，
-   适用于 1.20.1；其他 Minecraft 版本可用 `--pack-format` 重新生成），或按
+2. **客户端字体资源包**：用 `pyromputer-os.zip` 里的 `resourcepack/psh-cjk-font.zip`
+   （pack_format 15，适用于 1.20.1；其他 Minecraft 版本可用 `--pack-format` 重新生成），或按
    [pyromputer-os/tools/respack/README.md](../pyromputer-os/tools/respack/README.md) 自己生成
    （standalone 模式不再需要 CC:Tweaked 的贴图）。放进 `<minecraft>/resourcepacks/` 并启用。
 
@@ -753,7 +753,7 @@ python tests/run_craftos.py --data D   # 换数据目录（缺省 tests/.ccdata�
 | 场景 3 | 节点掉线：把 #4 隔离在总线外 → 主控判离线 → 任务重派 → 10/10 全部成功 |
 | 场景 4/5 | 云端卸载：真 HTTP 打到参考服务端（有任务由云端完成）/ 云端不可达 → 冷却并回落本机 |
 | 场景 6 | 作业仓库：两台主控之间 `repo`/`pull`，非法作业名被拒 |
-| 场景 7 | 打包产物冒烟：真 `shell.run(dist/master.lua)`，假 modem + 注入 `help`/`state`/`quit` |
+| 场景 7 | 打包产物冒烟：真 `shell.run(dist/build/dcnet/dist/master.lua)`，假 modem + 注入 `help`/`state`/`quit` |
 | 场景 8 | 消息签名：签名集群照常跑完；未签名伪造被丢弃；原样重放被拒 |
 | 场景 9 | 大负载通道：24KB 负载经文件通道下发、14KB 结果经文件通道上传 |
 | 场景 10 | 主控高可用：待命机按心跳接管 + 从快照接续作业（"节点换主"需两台真机，见 §4.6） |
@@ -800,30 +800,27 @@ dcnet/
 │   │   ├── state.lua      持久化：作业快照 / 结果缓存 / 历史 / 贡献统计
 │   │   └── cloud.lua      云端卸载：HTTP 端点当虚拟 worker
 │   └── jobs/              内置示例作业（会随主控首次运行释放）
-├── dist/                  打包产物（部署用 master/worker/screen 三个文件）
-│   ├── master.lua
-│   ├── worker.lua
-│   ├── screen.lua         网络屏幕（可选）
-│   ├── bootstrap.lua
-│   └── install.lua        一键安装器（自带全部内容）
 ├── tests/
 │   ├── craftos_test.lua   CraftOS-PC 里跑的真机测试
 │   └── run_craftos.py     启动真机 / 判定结果
 └── tools/
-    ├── build.py           打包：src/ → dist/ 单文件
+    ├── build.py           打包：src/ → 仓库根 dist/build/dcnet/dist/ 单文件
     └── check.py           一致性检查（模块引用/协议常量/作业结构）
 ```
 
 开发流程：
 
 ```bash
-python tools/build.py         # 生成 dist/master.lua、worker.lua、screen.lua（自动剥注释）
+python tools/build.py         # 生成仓库根 dist/build/dcnet/dist/master.lua、worker.lua、screen.lua（自动剥注释）
 python tools/check.py         # 一致性检查
 python tools/size_report.py   # 体积构成：代码 / 注释 / 字符串 / 中文各占多少
 python tests/run_craftos.py   # 真机回归（改完代码跑一遍，绿了再进游戏）
 ```
 
-改完源码必须重新 `build.py`，游戏里用的是 `dist/` 下的单文件。
+构建产物统一放在仓库根 `dist/`（gitignored）：`dcnet/tools/build.py` 默认写
+`dist/build/dcnet/dist/`，最终发布包由 `python tools/build_release.py --project dcnet` 写到
+`dist/release/dcnet-v1.3.2.zip`，源码目录 `dcnet/` 里不再有 `dist/`。
+改完源码必须重新 `build.py`，游戏里用的是 `dist/build/dcnet/dist/` 下的单文件。
 `src/` 下的源码也可以直接在游戏里跑（入口自带开发模式加载器，会从 `lib/` 读模块），
 方便一边改一边试。
 
@@ -834,9 +831,9 @@ CC 电脑默认磁盘上限只有 **1MB**，所以打包时会**剥掉注释与�
 
 | 产物 | 剥注释后 | 说明 |
 | --- | --- | --- |
-| `dist/master.lua` | **292 KB** | 主控常驻的就是这个（含中文语言包 + CJK 渲染模块） |
-| `dist/worker.lua` | **80 KB** | 每台运算节点一份 |
-| `dist/install.lua` | **457 KB** | 只在安装时用，装完可删 |
+| `dist/build/dcnet/dist/master.lua` | **约 295 KB** | 主控常驻的就是这个（含中文语言包 + CJK 渲染模块） |
+| `dist/build/dcnet/dist/worker.lua` | **约 81 KB** | 每台运算节点一份 |
+| `dist/build/dcnet/dist/install.lua` | **约 461 KB** | 只在安装时用，装完可删 |
 
 界面文案全部是英文（ASCII），不再依赖中文字体：原版 CC 客户端与 CraftOS-PC 都能直接
 正常显示，不需要中文字体资源包。字库本身也不在电脑磁盘上（CC 的终端字体是客户端资源包、
@@ -846,16 +843,18 @@ CraftOS-PC 是宿主配置），所以界面文字不占电脑空间。
 
 ## 12. 在 Pyromputer OS 下运行（可选）
 
-dcnet 也可以作为 [Pyromputer OS](../pyromputer-os/) 的一个包运行。包源在
-`pyromputer-os/tools/pkgs/dcnet/`，由本项目的源码生成：
+dcnet 也可以作为 [Pyromputer OS](../pyromputer-os/) 的一个包运行。手写骨架在
+`pyromputer-os/tools/pkgs/dcnet/`（manifest、README、bin、配置样例），构建时把生成内容
+组装到统一中间产物目录 `<仓库根>/dist/build/dcnet/psh-pkg/`：
 
 ```bash
 cd pyromputer-os
 python tools/build_dcnet_pkg.py
 ```
 
-构建脚本会复制 `dcnet/src/lib/*.lua`、`dcnet/src/jobs/*.lua` 和
-`dcnet/dist/worker.lua`，并重建 `dist/`，所以包内容与源码始终一致。
+构建脚本先运行 `dcnet/tools/build.py` 生成单文件程序到 `dist/build/dcnet/dist/`，再复制
+`dcnet/src/lib/*.lua`、`dcnet/src/jobs/*.lua` 和 `worker.lua` 到
+`dist/build/dcnet/psh-pkg/`，所以包内容与源码始终一致，且不写回源码目录。
 
 安装到一台 psh 机器（包存储器的 `usr/pkgs/dcnet`，或通过 `pkg install dcnet`）后：
 
@@ -890,7 +889,7 @@ python tools/build_dcnet_pkg.py
 python tools/build_worker.py
 ```
 
-得到 `pyromputer-os/dist/worker-image/`（15 文件，约 127 KB）：只有 `startup.lua` 和 dcnet
+得到 `<仓库根>/dist/build/dcnet/worker-image/`（15 文件，约 130 KB）：只有 `startup.lua` 和 dcnet
 包的 worker 所需模块，循环执行 `dcnet worker --headless`。镜像里**没有** psh、firstboot、
 BIOS、man/usr/cmd、`fontdata/`、`lib/cc_chinese.lua`/`cc_font*` 或桌面包——计算端没有
 中文字体支持和交互界面。主控端保留完整 Pyromputer OS + multishell。

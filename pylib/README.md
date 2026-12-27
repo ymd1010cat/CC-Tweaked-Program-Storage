@@ -27,6 +27,16 @@
     MANIFEST.md                 还原说明：每个文件的字节数、行数、块位置、修订数
     SHA256SUMS                  每个导出文件的 SHA256（路径相对 pkg/）
 
+## 发布包
+
+按仓库的**一个项目一个包**规则构建（`python tools/build_release.py --project pylib
+--out dist/release`），只产出一个 `dist/release/pylib-v1.0.0.zip`。包内按 psh 包存储的
+生产部署结构放置：`usr/pkgs/python/`（目录名取自 `pkg/manifest` 的 `name=python`，里面
+就是上表 `pkg/` 的全部文件：`manifest`、`pylib/pythonlib.lua`、15 个 `.py`、`pyrepl.lua`、
+`py.lua`）；zip 根另有 `README.md` 与 `LICENSE`。整包解压到电脑根即落到
+`/usr/pkgs/python/`，或把 `usr/pkgs/python/` 复制进任一 psh 包存储的 `usr/pkgs/`。
+`tests/` 与开发文档不进包。
+
 ## 来源与还原方法
 
 - 源：Marvis 会话 `lua开发`（`conv_c761312b431a4aa8935c6961ce2b1767`，11760 条消息）

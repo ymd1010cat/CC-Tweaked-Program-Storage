@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build the compute-node image: dcnet worker only, no Pyromputer OS UI or fonts.
+"""Build the dcnet compute-node image into the unified build tree.
 
-    python tools/build_worker.py
+    python tools/build_worker.py [--pkg DIR] [--out DIR]
 
-The image is written to dist/worker-image/ (ignored by git, like the other
-build products). It contains just:
+Defaults (all git-ignored under <repo>/dist/build/):
+    --pkg  <repo>/dist/build/dcnet/psh-pkg
+    --out  <repo>/dist/build/dcnet/worker-image
+
+The image contains just:
 
     startup.lua          boots dcnet worker --headless, forever
     usr/pkgs/dcnet/      the dcnet package (worker modules, jobs, worker seed)
@@ -16,14 +19,16 @@ screen, no font data and no CJK/font modules. The master side keeps the full
 Pyromputer OS installation.
 """
 
+import argparse
 import shutil
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
-PKG = HERE / "pkgs" / "dcnet"
-OUT = ROOT / "dist" / "worker-image"
+REPO = HERE.parent.parent
+BUILD = REPO / "dist" / "build" / "dcnet"
+PKG = BUILD / "psh-pkg"
+OUT = BUILD / "worker-image"
 
 STARTUP = """-- dcnet worker image: a compute node, not an interactive machine.
 -- There is no Pyromputer OS, no font data and no operator UI here: the package
@@ -60,13 +65,20 @@ worker uses the package defaults: root /var/lib/dcnet, rednet transport.
 """
 
 
-def main():
-    if not (PKG / "manifest").exists():
-        sys.exit("build tools/pkgs/dcnet first (python tools/build_dcnet_pkg.py)")
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="build the dcnet compute-node image in dist/build/dcnet/worker-image")
+    parser.add_argument("--pkg", default=str(PKG), help="dcnet psh package directory (default: <repo>/dist/build/dcnet/psh-pkg)")
+    parser.add_argument("--out", default=str(OUT), help="output image directory (default: <repo>/dist/build/dcnet/worker-image)")
+    args = parser.parse_args(argv)
+    pkg = Path(args.pkg).resolve()
+    out = Path(args.out).resolve()
 
-    if OUT.exists():
-        shutil.rmtree(OUT)
-    dst = OUT / "usr" / "pkgs" / "dcnet"
+    if not (pkg / "manifest").exists():
+        sys.exit("build the dcnet package first: python pyromputer-os/tools/build_dcnet_pkg.py")
+
+    if out.exists():
+        shutil.rmtree(out)
+    dst = out / "usr" / "pkgs" / "dcnet"
     (dst / "lib" / "dcnet").mkdir(parents=True, exist_ok=True)
 
     # Only the modules a worker loads. The master-only modules (master, sched,
@@ -76,22 +88,23 @@ def main():
         "worker", "crypto", "state",
     )
     for name in WORKER_MODULES:
-        shutil.copy2(PKG / "lib" / "dcnet" / (name + ".lua"),
-                     dst / "lib" / "dcnet" / (name + ".lua"))
+        shutil.copyfile(pkg / "lib" / "dcnet" / (name + ".lua"),
+                        dst / "lib" / "dcnet" / (name + ".lua"))
     for rel in ("manifest", "bin/dcnet.lua", "etc/dcnet.conf.example", "README"):
-        src = PKG / rel
+        src = pkg / rel
         target = dst / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, target)
+        shutil.copyfile(src, target)
 
-    (OUT / "startup.lua").write_text(STARTUP, encoding="utf-8", newline="\n")
-    (OUT / "README").write_text(README, encoding="utf-8", newline="\n")
+    (out / "startup.lua").write_text(STARTUP, encoding="utf-8", newline="\n")
+    (out / "README").write_text(README, encoding="utf-8", newline="\n")
 
-    total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
+    total = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
     print("worker image: %d files, %d bytes" % (
-        sum(1 for p in OUT.rglob("*") if p.is_file()), total))
-    print("output: %s" % OUT)
+        sum(1 for p in out.rglob("*") if p.is_file()), total))
+    print("output: %s" % out)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

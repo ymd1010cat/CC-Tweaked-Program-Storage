@@ -1,13 +1,15 @@
 dcnet for Pyromputer OS
 ===================
 
-This directory is the Pyromputer OS package form of the dcnet project. It is built
-from the top-level dcnet/ tree by:
+This is the Pyromputer OS package form of the dcnet project. The hand-written
+skeleton lives in tools/pkgs/dcnet/; the complete package is assembled from the
+top-level dcnet/ tree into the unified, git-ignored build tree
+<repo>/dist/build/dcnet/psh-pkg/ by:
 
     python tools/build_dcnet_pkg.py
 
-Layout
-------
+Layout of the built package
+---------------------------
 
     manifest              package metadata (name, version, bin=dcnet)
     bin/dcnet.lua         the command: master / worker / screen / status / jobs / net
@@ -19,7 +21,7 @@ Layout
 Install
 -------
 
-Copy this directory into a package store as /usr/pkgs/dcnet (or publish it from
+Copy the built package directory into a package store as /usr/pkgs/dcnet (or publish it from
 a pkgserver repository and use "pkg install dcnet"). The shell finds the
 command through the package manifest and lib/ from the store's module path.
 

@@ -8,7 +8,7 @@
 - **公开 API 稳定**：[poc/rpv/API.md](poc/rpv/API.md)（本文件末尾有速查）
 - **实测环境**：Minecraft 1.21.1 + NeoForge/Fabric + CC:Tweaked 1.120.2，以及 CraftOS-PC 2.8.3
 - **测试**：离线套件 **22 组 / 1218 断言 / lint 0**（2026-10-25 实测）；CraftOS-PC 场景与真机套件见[测试状态](#测试状态)（历史数字已标注，未在本轮重跑）
-- **可打包部署**：三种安装方式（单文件 / 目录 / 安装器），构建产物在 `dist/`
+- **可打包部署**：三种安装方式（单文件 / 目录 / 安装器），构建产物统一在仓库根 `dist/`（最终包 `dist/release/rpv1-v1.0.0.zip`，暂存树 `dist/build/rpv1/`）；维护的网络基础设施程序按 [`maintained.txt`](maintained.txt) 随同一个 zip 发布
 - **许可证**：随仓库根目录的 [`LICENSE`](../LICENSE)（**MITNC-1.0**），本目录不另附许可声明
 
 ## 安装（三种方式，选一个）
@@ -16,13 +16,14 @@
 构建发布包：
 
 ```powershell
-pwsh -File poc\build-dist.ps1            # 生成 dist\ ：树 + 单文件 + 安装器 + MANIFEST + zip
+python tools/build_release.py --project rpv1   # 统一入口 -> 仓库根 dist\release\rpv1-v1.0.0.zip
+# 等价：pwsh -File rpv1\poc\build-dist.ps1     # 暂存树在仓库根 dist\build\rpv1\，最终包同上
 ```
 
 | 方式 | 做法 | 适合 |
 | --- | --- | --- |
-| **A. 单文件**（最省事） | 把 `dist/rpv-bundle.lua` 拷到电脑，程序里 `local rpv = dofile("rpv-bundle.lua")` | 只想丢一个文件 |
-| **B. 目录**（推荐给项目） | 拷贝 `dist/rpv.lua` + `dist/rpv/*.lua`（可选 `compat/`、`examples/`），程序里 `local rpv = require("rpv")` | 想 `require` + 模块清晰 |
+| **A. 单文件**（最省事） | 把 `dist/build/rpv1/rpv-bundle.lua`（或从最终 zip 解压）拷到电脑，程序里 `local rpv = dofile("rpv-bundle.lua")` | 只想丢一个文件 |
+| **B. 目录**（推荐给项目） | 拷贝 `dist/build/rpv1/rpv.lua` + `dist/build/rpv1/rpv/*.lua`（可选 `compat/`、`examples/`），程序里 `local rpv = require("rpv")` | 想 `require` + 模块清晰 |
 | **C. 安装器**（无人值守） | 把整个发布包（含 `install.lua` + `MANIFEST.txt`）放到目录或软盘，在电脑上执行<br>`install.lua /disk` 或 `install.lua https://host/base`，可加 `--target /lib --no-examples --log /install-log.txt` | 批量部署 / 校验完整性 |
 
 安装器会逐个文件比对 `MANIFEST.txt` 里的 **CRC32 + 大小**（纯 Lua 计算），然后加载装好的库并建一个节点自检：
@@ -35,14 +36,47 @@ INSTALL_VERIFY ok=true version=RPV1 modules=19 node_new=true
 `MANIFEST.txt` 同时给出每个文件的 **SHA256**（要强校验就在电脑外用系统工具核对）。发布包结构：
 
 ```
-dist/rpv-bundle.lua        单文件库（约 234 KB，当前 239150 B）
-dist/rpv.lua dist/rpv/*.lua  目录形态的库（20 个 .lua：rpv.modules 19 + node）
-dist/install.lua           电脑端安装器（目录/软盘/HTTP 三种来源）
-dist/compat/rednet.lua     rednet 兼容 shim
-dist/examples/*.lua        外部程序示例 + 库自检
-dist/API.md dist/README.md dist/MANIFEST.txt
-dist/rpv-1.0.0.zip         整包
+rpv1-v1.0.0.zip            唯一发布包（一个项目一个包；以下文件直接在 zip 根，无外层目录）
+  rpv.lua rpv/*.lua        目录形态的库（20 个 .lua：rpv.modules 19 + node）→ /rpv.lua、/rpv/
+  rpv-bundle.lua           单文件库（约 234 KB，当前 251.6 KB）→ 任意位置，dofile 即用
+  install.lua              电脑端安装器（目录/软盘/HTTP 三种来源）
+  MANIFEST.txt             每个文件的 sha256 / crc32 / size（路径相对 zip 根）
+  compat/rednet.lua        rednet 兼容 shim → /compat/rednet.lua（可选）
+  examples/*.lua           外部程序示例 + 库自检 → /examples/*.lua（可选）
+  startup.lua              完整节点引导（node2/startup.lua，读 role.txt）→ /startup.lua
+  apps/*.lua               维护的网络基础设施程序（20 个，见 maintained.txt）→ /apps/*.lua
+  standalone/*.lua         独立程序：ender-bridge.lua（安全末影网桥）、wan-sniffer.lua（WAN 诊断/重放）
+  security/*.lua           链路安全原型模块：crypto.lua、wpa.lua、wpa-node.lua
+  docs/*.md                运维与协议文档：HANDOFF-backup-router、ITN-STANDBY-NODE、RHTP-1.0
+  MAINTAINED.txt           维护列表副本（源 → 包内路径）
+  API.md README.md LICENSE 文档与 MITNC-1.0 许可证
 ```
+
+解压内容到电脑根就得到生产中使用的目录形态（`/rpv.lua` + `/rpv/*.lua`）；或用安装器
+`install.lua /disk` 从解压后的目录/软盘逐个校验安装。所有构建产物统一放在仓库根的
+`dist/`：暂存部署树在 `dist/build/rpv1/`，最终包在 `dist/release/rpv1-v1.0.0.zip`，
+源目录 `rpv1/` 里不再写入 `dist/`。
+
+## 维护列表与发布包内容
+
+**单一维护列表是 [`maintained.txt`](maintained.txt)**：每行 `<rpv1/ 下的源路径> <包内路径>`
+（即 zip 根路径），`#` 注释与空行忽略。`poc/build-dist.ps1` 每次构建都逐行读取它：源文件缺失、
+目标重复或路径越界立即构建失败；列出的文件复制进暂存树 `dist/build/rpv1/`，一并写入 `MANIFEST.txt` 和唯一发布包
+`rpv1-v1.0.0.zip`，列表本身也作为 `MAINTAINED.txt` 随包。新增或移除维护程序只改这一张表
+（以及本节说明）。
+
+| 分类 | 包内程序 | 作用 |
+| --- | --- | --- |
+| 引导 | `startup.lua` | 整机入口，即 `poc/node2/startup.lua`；读 `role.txt` 的 `app=` 启动应用，提供路由热加载与启动看门狗 |
+| 路由 / 高可用 / 运维 | `apps/core_router.lua`、`apps/backup_router.lua`、`apps/ha_ctl.lua`、`apps/router.lua`、`apps/routectl.lua`、`apps/hosts.lua`、`apps/wan_acl.lua`、`apps/rednet-dir.lua`、`apps/monitor-host.lua`、`apps/monitor-agent.lua`、`apps/panel.lua` | 主交换机核心路由与 HA 应答器、热备交换机、HA 控制 CLI、通用路由器、运维查看/主机名表/WAN 白名单、rednet 目录中继、遥测采集/代理与指标面板 |
+| 应用层网络服务 | `apps/rhtp_server.lua`、`apps/rhtp_client.lua`、`apps/rhtp_secure.lua`、`apps/http_common.lua`、`apps/http_server.lua`、`apps/http_client.lua`、`apps/http_secure.lua`、`apps/ftp-server.lua`、`apps/ftp-client.lua` | RHTP/1.0 服务端/客户端/PSK 密封、HTTP/1.x 公共帧/服务端/客户端/PSK 加固、分块滑动窗口 FTP 服务端/客户端 |
+| 独立网络程序 | `standalone/ender-bridge.lua`、`standalone/wan-sniffer.lua` | 安全末影 Modem 网桥（原 `poc/mc/ender-bridge.lua`，独立装成桥接电脑的 `startup.lua`）；WAN 窃听/重放诊断（原 `poc/wan-sniffer.lua`，一次性电脑用） |
+| 链路安全原型 | `security/crypto.lua`、`security/wpa.lua`、`security/wpa-node.lua` | WPA2 风格链路安全层与演示节点，保留作演练/开发（原 `poc/security/`，不含 `test-crypto.lua`） |
+| 运维与协议文档 | `docs/HANDOFF-backup-router.md`、`docs/ITN-STANDBY-NODE.md`、`docs/RHTP-1.0.md` | HA 主备交接/部署、备用节点接入规范、RHTP/1.0 协议 |
+
+`poc/apps/` 里其余 selftest / peer / 负载 / 演示程序（如 `*-selftest.lua`、`legacy-chat.lua`、`mc-*.lua`）
+与 `poc/tests`、`poc/out` 属于开发/验收材料，不在维护列表里，仍只留源码。完整节点的 `apps/*.lua`
+由 `role.txt` 的 `app=<名字>` 装载；独立程序与原型模块不通过 `node2/startup.lua` 的 `app=` 装载。
 
 ## 快速开始（在 CC:Tweaked 电脑里）
 
@@ -184,8 +218,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File poc\run-offline.ps1
 已知限制与回滚）。
 
 一行入口：把 `poc/node2/startup.lua` 装成电脑的 `startup.lua`，`role.txt` 写
-`app=core_router`（133）或 `app=backup_router`（备机）；库包用 `pwsh -File poc\build-dist.ps1` 生成，
-`apps/*.lua` 需单独拷贝（构建产物不含 `apps/`）。
+`app=core_router`（133）或 `app=backup_router`（备机）；发布包用 `pwsh -File poc\build-dist.ps1` 生成，
+统一的 `dist/release/rpv1-v1.0.0.zip`（解压后与暂存树 `dist/build/rpv1/` 同构）已经包含 `startup.lua` 与维护列表里的 `apps/*.lua`，
+把整棵部署树拷到电脑根即可。只用库时仍可只取 `rpv.lua` + `rpv/`（或 `rpv-bundle.lua`）。
 
 ## API 速查
 
@@ -216,14 +251,16 @@ rpv.wan_new rpv.wan_setup rpv.wan_send rpv.wan_advert ...    -- rednet WAN
 ## 目录
 
 ```
-dist/                     发布包（build-dist.ps1 生成）：树 + 单文件 + 安装器 + MANIFEST + zip
+../dist/build/rpv1/      统一构建暂存树（build-dist.ps1 生成，gitignored）：库 + startup.lua + apps/ + standalone/ + security/ + docs/ + 单文件 + 安装器 + MANIFEST
+../dist/release/rpv1-v1.0.0.zip  最终发布包（统一管理，gitignored）
 poc/rpv.lua              库入口（外部程序只需要这个 + rpv/）
 poc/rpv/*.lua            20 个 .lua：util ip route arp link icmp udp conn fabric wan services dv nat mcast qos wansec compat topo crypto node（rpv.modules 19 + node）
 poc/rpv/API.md           公开 API 参考（稳定面 vs 内部面）
 poc/examples/            外部程序示例 + 库验收自检
-poc/dist-src/install.lua 安装器源码（构建时拷进 dist/）
+poc/dist-src/install.lua 安装器源码（构建时拷进暂存树 dist/build/rpv1/）
 poc/build-dist.ps1       构建发布包（含 bundle 生成、MANIFEST、zip）
-poc/apps/                项目自带应用（selftest / ftp / panel / 负载 / 网桥场景用）
+maintained.txt           维护列表：源（相对 rpv1/）→ 包内路径；build-dist.ps1 据此打包基础设施程序
+poc/apps/                项目应用：维护列表中的基础设施程序（路由/HA/RHTP/HTTP/FTP/运维等）+ 开发用 selftest/peer/负载/演示程序
 poc/mc/                  真机 harness（RCON 驱动 Minecraft 服务器）+ 独立网桥程序
 poc/run-*.ps1, run-all.ps1   仿真与真机回归（run-all 场景数随 harness 变化，以脚本输出为准）
 poc/out/                 实测记录与证据

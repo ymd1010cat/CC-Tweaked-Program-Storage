@@ -14,7 +14,7 @@
 | [`rpv1/`](rpv1/) | RPV1（Rednet Protocol Version 1）：跑在 CC:Tweaked 上的用户态 IPv4 网络栈库——MAC/IPv4/ARP/ICMP/UDP、路由与转发、分片重装、连接层拥塞控制，rednet 只作 WAN。含发布包（`dist/`：单文件 / 目录 / 安装器三种形态）与 CraftOS-PC 回归套件（`poc/`）。该目录自带 `README.md` 与设计文档；真机测试用的 Minecraft 服务器运行时（`server.jar`、`libraries`、`world`）不入库，用 `poc/mc/` 下的脚本重建。 |
 | [`pylib/`](pylib/) | 手写的 CC:Tweaked Python 子集解释器：`pkg/pylib/pythonlib.lua`（解释器本体）、`pkg/pyrepl.lua`（REPL 前端）、解释器 import 的 15 个 `.py` 模块，以及包管理器清单 `pkg/manifest`、还原说明 `MANIFEST.md` 与 `SHA256SUMS` 校验和。`pkg/legacy-py.lua` 是被取代的早期解释器，仅留档。 |
 | [`powergrid/`](powergrid/) | Power Grid Controller v2.1：CC:Tweaked 电站切换终端（主电网 / 备用电池 / 外部电网 / 关闭），状态存于 `PowerGrid.ini`，经**背面红石模拟输出**驱动供电；含 Windows 10 风格蓝屏模块、日志库与打印机分页打印日志功能。终端程序的原始部署文件归档，说明见目录内 `README.md`。 |
-| [`dcnet/`](dcnet/) | dcnet：CC:Tweaked 分布式计算网络——用有线局域网把多台电脑连成“主控 + 节点”集群，主控负责拆任务、派任务、收结果与超时重派，支持两级 reduce、云端卸载、文件通道和 HMAC 签名；显示器放在另一台电脑上时可用 `screen.lua` 当网络屏幕。纯 Lua、无第三方依赖，含 CraftOS-PC 真机回归套件与可部署的 Python 参考服务端；部署只需 `dist/master.lua` 与 `dist/worker.lua`（网络屏幕再加 `dist/screen.lua`）。 |
+| [`dcnet/`](dcnet/) | dcnet：CC:Tweaked 分布式计算网络——用有线局域网把多台电脑连成“主控 + 节点”集群，主控负责拆任务、派任务、收结果与超时重派，支持两级 reduce、云端卸载、文件通道和 HMAC 签名；显示器放在另一台电脑上时可用 `screen.lua` 当网络屏幕。纯 Lua、无第三方依赖，含 CraftOS-PC 真机回归套件与可部署的 Python 参考服务端；部署只需统一构建区的 `dist/build/dcnet/dist/master.lua` 与 `worker.lua`（网络屏幕再加 `screen.lua`），或直接用发布包里的 `dccomp/`。 |
 | [`80486-simulator/`](80486-simulator/) | 跑在 CC:Tweaked 上的 80486 模拟器，目标是启动 **MS-DOS 2.0**，后续扩展到 MS-DOS 6：`cpu.lua` 是逐字节取指解码的 16 位实模式解释器（未实现的指令、没有处理器的 I/O 端口、找不到处理器的中断向量、除零都直接报错，不伪造结果）；`memory.lua` 提供稀疏分页的 16 MiB 内存（4 KiB 一页、按需分配，整机起步很小）；`bios.lua` 实现 INT 10h 文本显示与 INT 13h 只读磁盘服务；`runner.lua` 经 INT 19h 从分片 DOS 镜像的第 0 扇区取引导、校验 `0xAA55` 后跳到 `0000:7C00`，按固定指令片执行并把 `0xB8000` 文本平面同步回 CraftOS 终端。含 Lua 单元/集成测试与镜像切片工具 `tools/slice_image.py`。 |
 
 ## 约定
@@ -27,24 +27,56 @@
 
 ## 发布构建
 
-每个项目一条命令即可重建它的发布产物（产物都带仓库的 `LICENSE`）：
+**构建规则：一个项目一个包。** 每次构建，每个项目只产出一个 zip。包内不再照搬仓库目录，
+而是**按生产环境的部署结构放文件夹**：每个顶层文件夹对应一台机器、一块介质或一个待安装
+包，文件夹里的相对路径就是这些文件在实机上的路径。部署时把目标文件夹的内容复制到对应
+根目录即可。开发材料（`tests/`、`tools/`、`__pycache__` 等）不进包；产物都带仓库的
+`LICENSE`。
 
-| 项目 | 命令 | 产物 |
+**构建产物统一管理。** 唯一总入口是 `python tools/build_release.py`，全部产物只写仓库根的
+`dist/`（整个目录被 gitignore，不入库）：
+
+| 统一位置 | 内容 |
+|---|---|
+| `dist/release/` | 全部项目的最终发布包，**一个项目恰好一个 zip**（共 7 个） |
+| `dist/SHA256SUMS.txt` | 统一校验索引：`dist/release/` 里每个 zip 的 SHA-256，`sha256sum -c` 可用 |
+| `dist/build/<project>/` | 统一中间产物目录：`dist/build/rpv1/`（rpv1 部署树）、`dist/build/dcnet/dist/`（单文件程序）、`dist/build/dcnet/psh-pkg/`（psh 包）、`dist/build/dcnet/worker-image/`（节点镜像）；全部可重建、gitignored |
+
+常用命令：
+
+```bash
+python tools/build_release.py                  # 全部 7 个项目 -> dist/release + dist/SHA256SUMS.txt
+python tools/build_release.py --clean          # 先清掉受管目录 dist/release、dist/build、索引，再全量构建
+python tools/build_release.py --project dcnet --project rpv1   # 只构建指定项目（可重复）
+```
+
+各项目自己的构建脚本（`pyromputer-os/tools/release.py`、`release_dcnet.py`、`rpv1/poc/build-dist.ps1`）
+仍可单独运行，但它们也统一写入根 `dist/`：不再在 `rpv1/dist/`、`dcnet/dist/`、`pyromputer-os/dist/`
+或 `pyromputer-os/tools/pkgs/dcnet/` 里保留生成文件。旧的项目内 `dist/` 构建产物已移出版本库
+（`pyromputer-os/tools/pkgs/dcnet/` 只保留手写的 `manifest`、`README`、`bin/dcnet.lua`、
+`etc/dcnet.conf.example` 骨架）。
+
+每个项目经统一入口重建它的唯一发布包：
+
+| 项目 | 命令 | 单包产物与包内部署结构 |
 |---|---|---|
-| sentinel / cardkey / pylib | `python tools/build_release.py --project sentinel` | `dist/release/sentinel-v2.0.0.zip` 等（cardkey 不含 `tests/`） |
-| pyroet-os | `python tools/build_release.py --project pyroet-os --out dist/release` | `dist/release/pyroet-os-v1.0.0.zip`（不含 `tests/`、`tools/`；含 `recovery/`、`DECISIONS.md`、`P6-design.md`、`install.set`） |
-| rpv1 | `pwsh -NoProfile -File rpv1/poc/build-dist.ps1` | `rpv1/dist/`（含 `LICENSE`、单文件 MITNC-1.0 头部、`rpv-1.0.0.zip`） |
-| pyromputer-os | `python pyromputer-os/tools/release.py --out dist/release` | 两个安装半、字体介质、`gnome` 包、`pkgserver`、`INSTALL.txt`、`SHA256SUMS.txt` |
-| dcnet | `python pyromputer-os/tools/release_dcnet.py` | `pyromputer-os/dist/release-dcnet/`（项目包、psh 包、worker 包、安装说明、`SHA256SUMS.txt`、`RELEASE.md`） |
-| pyromputer-os（无 craftos） | `python pyromputer-os/tools/release_no_craftos.py` | `pyromputer-os/dist/release-no-craftos/`（两个半、安装说明、`SHA256SUMS.txt`、`RELEASE.md`） |
+| sentinel | `python tools/build_release.py --project sentinel` | `dist/release/sentinel-v2.0.0.zip`：`auth_server/`、`audit_server/`、`terminal/`、`airlock_controller/`，每个文件夹是一台机器的根文件系统布局（含共享的 `sha256.lua`、`auth/role_policy.lua` 等；终端 PSK 由认证服务器控制台写盘，不入包） |
+| cardkey | `python tools/build_release.py --project cardkey` | `dist/release/cardkey-v2.0.0.zip`：`server/`、`terminal/`（各自的根文件系统布局；`/payload/` 与运行期数据库由现场准备/生成） |
+| pylib | `python tools/build_release.py --project pylib` | `dist/release/pylib-v1.0.0.zip`：`usr/pkgs/python/`（psh 包存储路径，目录名取自 `manifest` 的 `name=python`） |
+| pyroet-os | `python tools/build_release.py --project pyroet-os --out dist/release` | `dist/release/pyroet-os-v1.0.0.zip`：整包就是掌机根文件系统——`startup.lua`、`system/`、`recovery/`、`etc/install.set`、`pkgs/*.app`（示例应用）、`ota/`、`docs/`；解压到 `/` 即可 |
+| rpv1 | `python tools/build_release.py --project rpv1`（内部调 `rpv1/poc/build-dist.ps1`） | `dist/release/rpv1-v1.0.0.zip`：zip 根即整机部署树——库 `rpv.lua` + `rpv/`、`startup.lua`（node2 引导）、`apps/*.lua`（维护列表 [`rpv1/maintained.txt`](rpv1/maintained.txt) 里的 20 个网络基础设施程序：核心/备机路由器、HA 控制、rhtp/http/ftp、监控/面板、路由运维等）、`standalone/`（ender-bridge、wan-sniffer）、`security/`（WPA 原型）、`docs/`（HA/接入/RHTP 文档）、`compat/`、`examples/`、`rpv-bundle.lua`、`install.lua`、`MANIFEST.txt`、`MAINTAINED.txt`、`API.md`、`README.md`、`LICENSE`，没有外层包装目录 |
+| pyromputer-os | `python tools/build_release.py --project pyromputer-os`（内部调 `pyromputer-os/tools/release.py`） | `dist/release/pyromputer-os.zip`：`computer/`（电脑本机盘根）、`system-modules/`（带 `.pkgsys` 的模块介质根）、`fonts/part1/` 与 `fonts/part2/`（两块字形介质根）、`gnome/`（桌面包 → `usr/pkgs/gnome`）、`pkgserver/`（包服务器根）、`resourcepack/psh-cjk-font.zip`（Minecraft 客户端资源包）、`no-craftos/computer/`（无 `craftos` 命令的变体本机盘，共用同一份 `system-modules/`）、`INSTALL.txt` |
+| dcnet | `python tools/build_release.py --project dcnet`（内部调 `pyromputer-os/tools/release_dcnet.py`） | `dist/release/dcnet-v1.3.2.zip`：`dccomp/`（独立运行 → 电脑根下 `/dccomp/`，含 master/worker/screen/bootstrap/install 与 jobs）、`psh-package/usr/pkgs/dcnet/`（psh 包）、`compute-node/`（计算节点根镜像，含 `startup.lua`）、`cloud-server/server.py`（可选参考云服务端）、`INSTALL.txt` |
 
 CI 在 [`.github/workflows/release-builds.yml`](.github/workflows/release-builds.yml)：
 
-- **分支推送**：构建全部项目（只做 CI 校验，不发布）。
-- **新建 tag**（`sentinel` / `cardkey` / `pylib` / `pyroet-os` / `rpv1` / `pyromputer-os` / `dcnet` / `pyromputer-os-no-craftos`）：构建该项目并**刷新对应 release 的资产**（带 `RELEASE.md` 的项目会同时用模板刷新 release 正文）。
+- **分支推送**：经统一入口构建全部项目（只做 CI 校验，不发布），产物是每个项目的那一个 zip。
+- **新建 tag**（`sentinel` / `cardkey` / `pylib` / `pyroet-os` / `rpv1` / `pyromputer-os` / `dcnet`）：构建该项目并**刷新对应 release 的资产**；发布 job 会校验产物恰好一个 zip，上传它并删掉该 release 上旧的其它资产。dcnet 的 `RELEASE.md` 只作为 release 正文，不作为资产上传。
 - **手动 `workflow_dispatch`**：在 Actions 页面选择项目构建（不发布）。
 
-注意：GitHub 不会为「把已有 tag 强推到另一个提交」启动工作流，所以给已有 tag 重新发布时，用 `workflow_dispatch`，或先删掉再重建 tag。构建是确定性的（zip 使用固定时间戳），同一提交重复构建得到相同字节。
+`pyromputer-os-no-craftos` 不再单独出包：无 `craftos` 变体作为 `pyromputer-os.zip` 内的 `no-craftos/computer/` 一起发布，构建时会校验它与正常 `computer/` 只差 `usr/cmd/craftos.lua` 一个文件，且两半的 `system-modules/` 一致。
+
+注意：GitHub 不会为「把已有 tag 强推到另一个提交」启动工作流，所以给已有 tag 重新发布时，用 `workflow_dispatch`，或先删掉再重建 tag。构建是确定性的（`tools/release_pack.py` 与 rpv1 的打包都使用固定时间戳和固定权限，成员按路径排序），同一提交重复构建得到相同字节。CI 的 Linux job 经统一入口构建六个跨平台项目，Windows job 经同一入口构建 `rpv1`；两边的最终 zip 都落在 `dist/release/`。
 
 ## 许可证
 

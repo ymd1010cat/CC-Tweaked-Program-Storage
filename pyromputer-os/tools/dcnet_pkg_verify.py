@@ -4,9 +4,10 @@
 
     python tools/dcnet_pkg_verify.py [--exe PATH] [--keep]
 
-Deploys the shell's base part into a throwaway computer directory, copies
-tools/pkgs/dcnet to /usr/pkgs/dcnet, writes the setup marker (so firstboot is
-not entered), and runs a psh script:
+Deploys the shell's base part into a throwaway computer directory, copies the
+built package at <repo>/dist/build/dcnet/psh-pkg (run build_dcnet_pkg.py first)
+to /usr/pkgs/dcnet, writes the setup marker (so firstboot is not entered), and
+runs a psh script:
 
     dcnet version
     dcnet config
@@ -26,7 +27,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-DIST = ROOT / "tools" / "pkgs" / "dcnet"
+REPO = ROOT.parent
+DIST = REPO / "dist" / "build" / "dcnet" / "psh-pkg"
 DATA = ROOT / "tests" / ".dcnet_pkg_verify"
 COMPUTER = DATA / "computer" / "7"
 
@@ -72,6 +74,9 @@ def main():
         print(deploy.stderr)
         return 1
 
+    if not (DIST / "manifest").is_file():
+        print("dcnet package not built yet: run python pyromputer-os/tools/build_dcnet_pkg.py")
+        return 1
     pkg_dir = COMPUTER / "usr" / "pkgs" / "dcnet"
     if pkg_dir.exists():
         shutil.rmtree(pkg_dir)
